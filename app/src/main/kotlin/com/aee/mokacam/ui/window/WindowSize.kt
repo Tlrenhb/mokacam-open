@@ -2,7 +2,8 @@ package com.aee.mokacam.ui.window
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -10,10 +11,13 @@ val LocalIsWideScreen = compositionLocalOf { false }
 
 @Composable
 fun rememberIsWideScreen(): Boolean {
-    val configuration = LocalConfiguration.current
+    val containerSize = LocalWindowInfo.current.containerSize
+    val density = LocalDensity.current
+    val width = with(density) { containerSize.width.toDp() }
+    val height = with(density) { containerSize.height.toDp() }
     return isWideWindow(
-        width = configuration.screenWidthDp.dp,
-        height = configuration.screenHeightDp.dp,
+        width = width,
+        height = height,
     )
 }
 

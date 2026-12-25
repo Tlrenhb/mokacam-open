@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -71,6 +72,7 @@ import com.aee.mokacam.data.camera.CameraProtocol
 import com.aee.mokacam.data.camera.PhotoModeKind
 import com.aee.mokacam.data.camera.PhotoModeState
 import com.aee.mokacam.ui.LocalAppContainer
+import com.aee.mokacam.ui.theme.MediaOverlayColors
 import com.aee.mokacam.ui.components.rememberCameraErrorResolver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -81,6 +83,7 @@ import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
@@ -449,7 +452,7 @@ fun LiveScreen(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        containerColor = Color.Black,
+        containerColor = MediaOverlayColors.Background,
         contentWindowInsets = WindowInsets(0),
         snackbarHost = {
             SnackbarHost(
@@ -463,7 +466,7 @@ fun LiveScreen(
                 factory = { ctx ->
                     PlayerView(ctx).apply {
                         useController = false
-                        setShutterBackgroundColor(android.graphics.Color.BLACK)
+                        setShutterBackgroundColor(MediaOverlayColors.Background.toArgb())
                         setPlayer(player)
                     }
                 },
@@ -478,7 +481,7 @@ fun LiveScreen(
                     .height(104.dp)
                     .background(
                         Brush.verticalGradient(
-                            listOf(Color.Black.copy(alpha = 0.58f), Color.Transparent),
+                            listOf(MediaOverlayColors.TopScrim, Color.Transparent),
                         ),
                     ),
             )
@@ -489,7 +492,7 @@ fun LiveScreen(
                     .height(260.dp)
                     .background(
                         Brush.verticalGradient(
-                            listOf(Color.Transparent, Color.Black.copy(alpha = 0.80f)),
+                            listOf(Color.Transparent, MediaOverlayColors.BottomScrim),
                         ),
                     ),
             )
@@ -503,12 +506,12 @@ fun LiveScreen(
                     Text(
                         text = streamErrorTitle,
                         style = MiuixTheme.textStyles.title3,
-                        color = Color.White,
+                        color = MediaOverlayColors.Content,
                     )
                     Text(
                         text = streamErrorMessage,
                         style = MiuixTheme.textStyles.body2,
-                        color = Color.White.copy(alpha = 0.75f),
+                        color = MediaOverlayColors.ContentMuted,
                     )
                     Button(
                         onClick = {
@@ -525,7 +528,7 @@ fun LiveScreen(
             } else if (buffering) {
                 InfiniteProgressIndicator(
                     modifier = Modifier.align(Alignment.Center),
-                    color = Color.White,
+                    color = MediaOverlayColors.Content,
                     size = 38.dp,
                     strokeWidth = 3.dp,
                 )
@@ -548,13 +551,13 @@ fun LiveScreen(
                         Icon(
                             painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
                             contentDescription = backLabel,
-                            tint = Color.White,
+                            tint = MediaOverlayColors.Content,
                         )
                     }
                     Text(
                         text = resolutionText,
                         style = MiuixTheme.textStyles.subtitle,
-                        color = Color.White,
+                        color = MediaOverlayColors.Content,
                     )
                     Spacer(Modifier.weight(1f))
                     if (recording) {
@@ -565,7 +568,7 @@ fun LiveScreen(
                         Icon(
                             painter = rememberSymbolPainter(MiuixIcons.Symbol.AllSdCardData),
                             contentDescription = sdFullDescription,
-                            tint = Color(0xFFFF7A6E),
+                            tint = MediaOverlayColors.Warning,
                             modifier = Modifier.size(20.dp),
                         )
                         Spacer(Modifier.width(8.dp))
@@ -575,7 +578,7 @@ fun LiveScreen(
                     Icon(
                         painter = rememberSymbolPainter(MiuixIcons.Symbol.Wifi73Bars),
                         contentDescription = wifiDescription,
-                        tint = if (wifi.cameraSubnet) Color.White else Color(0xFFFF7A6E),
+                        tint = if (wifi.cameraSubnet) MediaOverlayColors.Content else MediaOverlayColors.Warning,
                         modifier = Modifier.size(20.dp),
                     )
                 }
@@ -653,33 +656,40 @@ fun LiveScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 16.dp),
         ) {
-            PhotoModeRow(
-                label = photoModeSingle,
-                selected = photoMode.kind == PhotoModeKind.Single,
-                enabled = !sheetBusy,
-                onClick = { selectPhotoMode(PhotoModeKind.Single, "off") },
-            )
-            SmallTitle(text = photoModeBurstSection)
-            BurstRates.forEach { rate ->
-                val number = rate.removeSuffix("p").toIntOrNull() ?: 0
+            Card(modifier = Modifier.fillMaxWidth()) {
                 PhotoModeRow(
-                    label = stringResource(R.string.live_photo_burst_rate, number),
-                    selected = photoMode.kind == PhotoModeKind.Burst && photoMode.burstRate == rate,
+                    label = photoModeSingle,
+                    selected = photoMode.kind == PhotoModeKind.Single,
                     enabled = !sheetBusy,
-                    onClick = { selectPhotoMode(PhotoModeKind.Burst, rate) },
+                    onClick = { selectPhotoMode(PhotoModeKind.Single, "off") },
                 )
             }
+            SmallTitle(text = photoModeBurstSection)
+            Card(modifier = Modifier.fillMaxWidth()) {
+                BurstRates.forEach { rate ->
+                    val number = rate.removeSuffix("p").toIntOrNull() ?: 0
+                    PhotoModeRow(
+                        label = stringResource(R.string.live_photo_burst_rate, number),
+                        selected = photoMode.kind == PhotoModeKind.Burst && photoMode.burstRate == rate,
+                        enabled = !sheetBusy,
+                        onClick = { selectPhotoMode(PhotoModeKind.Burst, rate) },
+                    )
+                }
+            }
             SmallTitle(text = photoModeTimerSection)
-            SelfTimers.forEach { timer ->
-                val number = timer.removeSuffix("s").toIntOrNull() ?: 0
-                PhotoModeRow(
-                    label = stringResource(R.string.live_photo_timer_seconds, number),
-                    selected = photoMode.kind == PhotoModeKind.SelfTimer && photoMode.selfTimer == timer,
-                    enabled = !sheetBusy,
-                    onClick = { selectPhotoMode(PhotoModeKind.SelfTimer, timer) },
-                )
+            Card(modifier = Modifier.fillMaxWidth()) {
+                SelfTimers.forEach { timer ->
+                    val number = timer.removeSuffix("s").toIntOrNull() ?: 0
+                    PhotoModeRow(
+                        label = stringResource(R.string.live_photo_timer_seconds, number),
+                        selected = photoMode.kind == PhotoModeKind.SelfTimer && photoMode.selfTimer == timer,
+                        enabled = !sheetBusy,
+                        onClick = { selectPhotoMode(PhotoModeKind.SelfTimer, timer) },
+                    )
+                }
             }
         }
     }
@@ -729,17 +739,17 @@ private fun ModeButton(
         minWidth = 0.dp,
         minHeight = 34.dp,
         colors = ButtonDefaults.buttonColors(
-            color = if (selected) Color.White else Color.Black.copy(alpha = 0.42f),
+            color = if (selected) MediaOverlayColors.ModeSelectedBackground else MediaOverlayColors.ChipBackground,
             disabledColor = if (selected) {
-                Color.White.copy(alpha = 0.45f)
+                MediaOverlayColors.ModeSelectedBackgroundDisabled
             } else {
-                Color.Black.copy(alpha = 0.25f)
+                MediaOverlayColors.ButtonBackgroundDisabled
             },
-            contentColor = if (selected) Color.Black else Color.White,
+            contentColor = if (selected) MediaOverlayColors.ModeSelectedContent else MediaOverlayColors.Content,
             disabledContentColor = if (selected) {
-                Color.Black.copy(alpha = 0.5f)
+                MediaOverlayColors.ModeSelectedContentDisabled
             } else {
-                Color.White.copy(alpha = 0.5f)
+                MediaOverlayColors.ContentDisabled
             },
         ),
         insideMargin = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
@@ -772,10 +782,10 @@ private fun PhotoModeChip(
         onClick = onClick,
         enabled = enabled,
         colors = ButtonDefaults.buttonColors(
-            color = Color.Black.copy(alpha = 0.42f),
-            disabledColor = Color.Black.copy(alpha = 0.25f),
-            contentColor = Color.White,
-            disabledContentColor = Color.White.copy(alpha = 0.5f),
+            color = MediaOverlayColors.ChipBackground,
+            disabledColor = MediaOverlayColors.ButtonBackgroundDisabled,
+            contentColor = MediaOverlayColors.Content,
+            disabledContentColor = MediaOverlayColors.ContentDisabled,
         ),
         minHeight = 36.dp,
         minWidth = 0.dp,
@@ -786,7 +796,7 @@ private fun PhotoModeChip(
         Icon(
             painter = rememberSymbolPainter(MiuixIcons.Symbol.ArrowDown),
             contentDescription = null,
-            tint = Color.White,
+            tint = MediaOverlayColors.Content,
             modifier = Modifier.size(16.dp),
         )
     }
@@ -803,9 +813,9 @@ private fun OverlayRoundButton(
         onClick = onClick,
         enabled = enabled,
         backgroundColor = if (enabled) {
-            Color.Black.copy(alpha = 0.38f)
+            MediaOverlayColors.ButtonBackground
         } else {
-            Color.Black.copy(alpha = 0.25f)
+            MediaOverlayColors.ButtonBackgroundDisabled
         },
         cornerRadius = 24.dp,
         minWidth = 48.dp,
@@ -814,7 +824,7 @@ private fun OverlayRoundButton(
         Icon(
             painter = rememberSymbolPainter(symbol),
             contentDescription = contentDescription,
-            tint = if (enabled) Color.White else Color.White.copy(alpha = 0.5f),
+            tint = if (enabled) MediaOverlayColors.Content else MediaOverlayColors.ContentDisabled,
             modifier = Modifier.size(24.dp),
         )
     }
@@ -842,11 +852,11 @@ private fun ShutterButton(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .border(4.dp, Color.White, CircleShape),
+                .border(4.dp, MediaOverlayColors.Content, CircleShape),
         )
         when {
             busy -> InfiniteProgressIndicator(
-                color = Color.White,
+                color = MediaOverlayColors.Content,
                 size = 30.dp,
                 strokeWidth = 2.5.dp,
             )
@@ -854,19 +864,19 @@ private fun ShutterButton(
                 modifier = Modifier
                     .size(30.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(Color(0xFFE53935)),
+                    .background(MediaOverlayColors.Recording),
             )
             mode == CameraMode.Video -> Box(
                 modifier = Modifier
                     .size(58.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFFE53935)),
+                    .background(MediaOverlayColors.Recording),
             )
             else -> Box(
                 modifier = Modifier
                     .size(58.dp)
                     .clip(CircleShape)
-                    .background(Color.White),
+                    .background(MediaOverlayColors.Content),
             )
         }
     }
@@ -878,7 +888,7 @@ private fun RecordingTimer(seconds: Int) {
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(50))
-            .background(Color.Black.copy(alpha = 0.42f))
+            .background(MediaOverlayColors.ChipBackground)
             .padding(horizontal = 10.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -886,13 +896,13 @@ private fun RecordingTimer(seconds: Int) {
             modifier = Modifier
                 .size(8.dp)
                 .clip(CircleShape)
-                .background(Color(0xFFFF5A4F)),
+                .background(MediaOverlayColors.RecordingDot),
         )
         Spacer(Modifier.width(6.dp))
         Text(
             text = label,
             style = MiuixTheme.textStyles.footnote1,
-            color = Color.White,
+            color = MediaOverlayColors.Content,
         )
     }
 }
@@ -904,7 +914,7 @@ private fun BatteryIndicator(battery: BatteryState?, contentDescription: String)
         Icon(
             painter = rememberSymbolPainter(symbol),
             contentDescription = contentDescription,
-            tint = Color.White,
+            tint = MediaOverlayColors.Content,
             modifier = Modifier.size(22.dp),
         )
         val level = battery?.level
@@ -913,7 +923,7 @@ private fun BatteryIndicator(battery: BatteryState?, contentDescription: String)
             Text(
                 text = stringResource(R.string.live_battery_percent, level * 20),
                 style = MiuixTheme.textStyles.footnote2,
-                color = Color.White,
+                color = MediaOverlayColors.Content,
             )
         }
     }

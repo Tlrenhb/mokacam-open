@@ -39,7 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -65,6 +64,7 @@ import com.aee.mokacam.ui.components.rememberDownloadNotificationPermission
 import com.aee.mokacam.ui.components.rememberLocalMediaDeleter
 import com.aee.mokacam.ui.components.shareLocalMedia
 import com.aee.mokacam.ui.permission.LocalLocalNetworkPermission
+import com.aee.mokacam.ui.theme.MediaOverlayColors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -905,13 +905,13 @@ private fun MediaTile(
                         .align(Alignment.BottomEnd)
                         .padding(8.dp)
                         .clip(RoundedCornerShape(50))
-                        .background(Color.Black.copy(alpha = 0.48f))
+                        .background(MediaOverlayColors.BadgeBackground)
                         .padding(horizontal = 6.dp, vertical = 3.dp),
                 ) {
                     Icon(
                         painter = rememberSymbolPainter(MiuixIcons.Symbol.Play),
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = MediaOverlayColors.Content,
                         modifier = Modifier.size(12.dp),
                     )
                 }

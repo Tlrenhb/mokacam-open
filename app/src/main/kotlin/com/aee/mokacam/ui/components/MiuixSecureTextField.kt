@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.hintText
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aee.mokacam.R
@@ -124,14 +125,14 @@ fun MiuixSecureTextField(
                     ),
                     color = labelColor,
                     modifier = Modifier
-                        .offset(y = labelOffset)
+                        .offset { IntOffset(0, labelOffset.roundToPx()) }
                         .semantics { hideFromAccessibility() },
                 )
                 BasicSecureTextField(
                     state = state,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .offset(y = contentOffset)
+                        .offset { IntOffset(0, contentOffset.roundToPx()) }
                         .semantics { hintText = label },
                     enabled = enabled,
                     textStyle = MiuixTheme.textStyles.main.copy(color = contentColor),

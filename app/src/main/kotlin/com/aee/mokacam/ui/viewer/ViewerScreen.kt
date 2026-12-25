@@ -31,7 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -45,6 +45,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import coil3.compose.AsyncImage
 import com.aee.mokacam.R
+import com.aee.mokacam.ui.theme.MediaOverlayColors
 import com.aee.mokacam.data.camera.CameraFile
 import com.aee.mokacam.data.media.LocalMediaItem
 import com.aee.mokacam.data.media.ViewerItem
@@ -77,7 +78,7 @@ import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-private val ViewerBarColor = Color(0xFF121214)
+private val ViewerBarColor = MediaOverlayColors.ViewerBar
 
 @Composable
 fun ViewerScreen(
@@ -125,7 +126,7 @@ fun ViewerScreen(
 
     if (items.isEmpty()) {
         Scaffold(
-            containerColor = Color.Black,
+            containerColor = MediaOverlayColors.Background,
             topBar = {
                 ViewerTopBar(
                     title = stringResource(R.string.viewer_title),
@@ -193,7 +194,7 @@ fun ViewerScreen(
     val currentItem = items.getOrNull(pagerState.currentPage)
 
     Scaffold(
-        containerColor = Color.Black,
+        containerColor = MediaOverlayColors.Background,
         contentWindowInsets = WindowInsets(0),
         snackbarHost = {
             SnackbarHost(
@@ -333,14 +334,14 @@ private fun ViewerTopBar(
         title = title,
         subtitle = subtitle.orEmpty(),
         color = ViewerBarColor,
-        titleColor = Color.White,
-        subtitleColor = Color.White.copy(alpha = 0.65f),
+        titleColor = MediaOverlayColors.Content,
+        subtitleColor = MediaOverlayColors.ViewerContentMuted,
         navigationIcon = {
             IconButton(onClick = onBack) {
                 Icon(
                     painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
                     contentDescription = backLabel,
-                    tint = Color.White,
+                    tint = MediaOverlayColors.Content,
                 )
             }
         },
@@ -411,14 +412,14 @@ private fun ViewerAction(
             Icon(
                 painter = rememberSymbolPainter(symbol),
                 contentDescription = label,
-                tint = Color.White,
+                tint = MediaOverlayColors.Content,
                 modifier = Modifier.size(24.dp),
             )
         }
         Text(
             text = label,
             style = MiuixTheme.textStyles.footnote2,
-            color = Color.White.copy(alpha = 0.8f),
+            color = MediaOverlayColors.ContentSecondary,
         )
     }
 }
@@ -483,19 +484,19 @@ private fun VideoPage(
 ) {
     if (!isCurrent) {
         Box(
-            modifier = modifier.background(Color.Black),
+            modifier = modifier.background(MediaOverlayColors.Background),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 painter = rememberSymbolPainter(MiuixIcons.Symbol.Play),
                 contentDescription = contentDescription,
-                tint = Color.White.copy(alpha = 0.8f),
+                tint = MediaOverlayColors.ContentSecondary,
                 modifier = Modifier.size(42.dp),
             )
             Text(
                 text = stringResource(R.string.viewer_video_placeholder),
                 style = MiuixTheme.textStyles.footnote1,
-                color = Color.White.copy(alpha = 0.65f),
+                color = MediaOverlayColors.ViewerContentMuted,
                 modifier = Modifier.padding(top = 76.dp),
             )
         }
@@ -515,7 +516,7 @@ private fun VideoPage(
         factory = { ctx ->
             PlayerView(ctx).apply {
                 useController = true
-                setShutterBackgroundColor(android.graphics.Color.BLACK)
+                setShutterBackgroundColor(MediaOverlayColors.Background.toArgb())
                 setPlayer(player)
             }
         },
