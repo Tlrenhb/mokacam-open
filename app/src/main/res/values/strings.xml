@@ -121,6 +121,7 @@
     <string name="diagnostics_test_file_port">File port (8787)</string>
     <string name="diagnostics_test_handshake">Protocol handshake (257)</string>
     <string name="diagnostics_test_http">Camera HTTP service</string>
+    <string name="diagnostics_test_local_network">Local network permission</string>
     <string name="diagnostics_test_rtsp_port">RTSP port (554)</string>
     <string name="diagnostics_tips">If TCP 7878 times out, turn off mobile data and the WLAN assistant or smart network switch while connected to the camera Wi-Fi.</string>
     <string name="diagnostics_title">Connection diagnostics</string>
@@ -156,6 +157,7 @@
     <string name="error_connect_timeout">Connection timed out after 5 seconds. Keep the camera Wi-Fi active and try again.</string>
     <string name="error_connection_closed">The connection to the camera was closed.</string>
     <string name="error_io">A network I/O error occurred. Check the Wi-Fi connection and try again.</string>
+    <string name="error_local_network_permission">Local network access is not allowed. Grant the permission and try again.</string>
     <string name="error_network_unavailable">Camera Wi-Fi (192.168.42.x) is not connected.</string>
     <string name="error_no_sd">No SD card was found in the camera.</string>
     <string name="error_protocol">The camera sent a response the app could not understand.</string>
@@ -208,6 +210,7 @@
     <string name="home_hero_connecting">Connecting to camera…</string>
     <string name="home_hero_connecting_hint">Starting the camera session…</string>
     <string name="home_hero_failed">Connection failed</string>
+    <string name="home_hero_permission">Local network access</string>
     <string name="home_hero_ready">Ready to connect</string>
     <string name="home_hero_ready_hint">The camera Wi-Fi is ready.</string>
     <string name="home_hero_wifi_off">Wi-Fi is off</string>
@@ -319,6 +322,13 @@
     <string name="more_support_summary">FAQ and contact numbers</string>
     <string name="more_title">More</string>
     <string name="more_version">Version %1$s</string>
+    <string name="password_hide">Hide password</string>
+    <string name="password_show">Show password</string>
+    <string name="permission_local_network_grant">Allow access</string>
+    <string name="permission_local_network_hint">If no system prompt appears, allow it in App info &gt; Permissions &gt; Nearby devices.</string>
+    <string name="permission_local_network_message">Allow local network access to connect to the camera on the same Wi-Fi.</string>
+    <string name="permission_local_network_settings">App settings</string>
+    <string name="permission_local_network_title">Local network access required</string>
     <string name="setting_title_beep">Beep</string>
     <string name="setting_title_camera_clock">Camera time</string>
     <string name="setting_title_language">Camera language</string>

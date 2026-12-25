@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -38,23 +39,26 @@ import com.aee.mokacam.data.network.ConnectionDiagnostics
 import com.aee.mokacam.data.network.DiagnosticCheck
 import com.aee.mokacam.data.network.DiagnosticId
 import com.aee.mokacam.ui.LocalAppContainer
+import com.aee.mokacam.ui.components.AdaptiveTopAppBar
 import com.aee.mokacam.ui.components.cameraErrorText
+import com.aee.mokacam.ui.components.miuixPageScroll
+import com.aee.mokacam.ui.permission.LocalLocalNetworkPermission
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -71,13 +75,16 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
     var checks by remember { mutableStateOf<List<DiagnosticCheck>?>(null) }
     var running by remember { mutableStateOf(false) }
     val connected = connection is CameraConnectionState.Connected
+    val localNetworkPermission = LocalLocalNetworkPermission.current
+    val permissionMissing = localNetworkPermission.required && !localNetworkPermission.granted
 
     val backLabel = stringResource(R.string.common_back)
     val copiedMessage = stringResource(R.string.diagnostics_copied)
     val refreshLabel = stringResource(R.string.diagnostics_refresh)
     val connectedHint = stringResource(R.string.diagnostics_handshake_skipped)
+    val scrollBehavior = MiuixScrollBehavior()
 
-    LaunchedEffect(reloadKey, connected) {
+    LaunchedEffect(reloadKey, connected, localNetworkPermission.granted) {
         running = true
         checks = null
         try {
@@ -99,6 +106,8 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
         appendLine("cameraNetworkAvailable=${wifi.cameraNetworkAvailable}")
         appendLine("activeTransport=${wifi.activeTransport}")
         appendLine("connection=$connection")
+        appendLine("localNetworkPermissionRequired=${localNetworkPermission.required}")
+        appendLine("localNetworkPermissionGranted=${localNetworkPermission.granted}")
         checks?.forEach { check ->
             appendLine("${check.id}: ok=${check.ok} elapsedMs=${check.elapsedMs} detail=${check.detail}")
         }
@@ -112,16 +121,11 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            SmallTopAppBar(
+            AdaptiveTopAppBar(
                 title = stringResource(R.string.diagnostics_title),
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
-                            contentDescription = backLabel,
-                        )
-                    }
-                },
+                onBack = onBack,
+                backContentDescription = backLabel,
+                scrollBehavior = scrollBehavior,
                 actions = {
                     IconButton(
                         onClick = { reloadKey++ },
@@ -140,9 +144,50 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(top = 8.dp, bottom = 28.dp),
+                .padding(padding)
+                .miuixPageScroll(scrollBehavior),
+            overscrollEffect = null,
+            contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
         ) {
+            if (permissionMissing) {
+                item { SmallTitle(text = stringResource(R.string.permission_local_network_title)) }
+                item {
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp)
+                            .padding(bottom = 12.dp),
+                        insideMargin = PaddingValues(16.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.permission_local_network_message),
+                            style = MiuixTheme.textStyles.body1,
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = stringResource(R.string.permission_local_network_hint),
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                        Button(
+                            onClick = localNetworkPermission.request,
+                            colors = ButtonDefaults.buttonColorsPrimary(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 12.dp),
+                        ) {
+                            Text(text = stringResource(R.string.permission_local_network_grant))
+                        }
+                        TextButton(
+                            text = stringResource(R.string.permission_local_network_settings),
+                            onClick = localNetworkPermission.openSettings,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 4.dp),
+                        )
+                    }
+                }
+            }
             item { SmallTitle(text = stringResource(R.string.diagnostics_section_network)) }
             item {
                 Card(
@@ -342,6 +387,7 @@ private fun CheckRow(check: DiagnosticCheck) {
 
 @Composable
 private fun diagnosticLabel(id: DiagnosticId): String = when (id) {
+    DiagnosticId.LocalNetworkPermission -> stringResource(R.string.diagnostics_test_local_network)
     DiagnosticId.CommandPort -> stringResource(R.string.diagnostics_test_command_port)
     DiagnosticId.FilePort -> stringResource(R.string.diagnostics_test_file_port)
     DiagnosticId.RtspPort -> stringResource(R.string.diagnostics_test_rtsp_port)

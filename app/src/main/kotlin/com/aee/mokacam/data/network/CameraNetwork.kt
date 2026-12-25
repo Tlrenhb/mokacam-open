@@ -33,6 +33,7 @@ interface CameraNetworkController {
     fun cameraSocketFactory(): SocketFactory
     fun bindProcessToCameraNetwork(): Boolean
     fun unbindProcess()
+    fun hasLocalNetworkAccess(): Boolean = true
 }
 
 /**
@@ -136,6 +137,8 @@ class CameraNetworkEnvironment(
         runCatching { connectivityManager?.bindProcessToNetwork(null) }
         boundNetwork = null
     }
+
+    override fun hasLocalNetworkAccess(): Boolean = LocalNetworkPermission.isGranted(appContext)
 
     fun isProcessBoundToCamera(): Boolean = boundNetwork != null
 

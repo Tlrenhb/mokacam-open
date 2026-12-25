@@ -26,24 +26,21 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.aee.mokacam.BuildConfig
 import com.aee.mokacam.R
+import com.aee.mokacam.ui.components.AdaptiveTopAppBar
+import com.aee.mokacam.ui.components.miuixPageScroll
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Back
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.io.File
 
@@ -62,6 +59,7 @@ fun AppSettingsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var cacheSize by remember { mutableStateOf<Long?>(null) }
     var clearing by remember { mutableStateOf(false) }
+    val scrollBehavior = MiuixScrollBehavior()
 
     val clearedText = stringResource(R.string.app_settings_cache_cleared)
     val clearFailedText = stringResource(R.string.app_settings_cache_clear_failed)
@@ -95,16 +93,11 @@ fun AppSettingsScreen(
 
     Scaffold(
         topBar = {
-            SmallTopAppBar(
+            AdaptiveTopAppBar(
                 title = stringResource(R.string.app_settings_title),
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
-                            contentDescription = backLabel,
-                        )
-                    }
-                },
+                onBack = onBack,
+                backContentDescription = backLabel,
+                scrollBehavior = scrollBehavior,
             )
         },
         snackbarHost = { SnackbarHost(state = snackbarHostState) },
@@ -112,8 +105,10 @@ fun AppSettingsScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(top = 8.dp, bottom = 28.dp),
+                .padding(padding)
+                .miuixPageScroll(scrollBehavior),
+            overscrollEffect = null,
+            contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
         ) {
             item {
                 Card(

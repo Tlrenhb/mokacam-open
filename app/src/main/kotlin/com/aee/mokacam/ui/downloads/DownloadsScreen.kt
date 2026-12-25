@@ -27,20 +27,18 @@ import com.aee.mokacam.data.download.DownloadTask
 import com.aee.mokacam.data.media.LocalMediaItem
 import com.aee.mokacam.data.media.ViewerItem
 import com.aee.mokacam.ui.LocalAppContainer
+import com.aee.mokacam.ui.components.AdaptiveTopAppBar
 import com.aee.mokacam.ui.components.StateMessage
+import com.aee.mokacam.ui.components.miuixPageScroll
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.Download
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -52,6 +50,7 @@ fun DownloadsScreen(
     val context = LocalContext.current
     val tasks by container.downloads.tasks.collectAsStateWithLifecycle()
     val backLabel = stringResource(R.string.common_back)
+    val scrollBehavior = MiuixScrollBehavior()
 
     fun openInViewer(task: DownloadTask) {
         val completed = tasks.filter { it.status == DownloadStatus.Completed && it.localUri != null }
@@ -76,16 +75,11 @@ fun DownloadsScreen(
 
     Scaffold(
         topBar = {
-            SmallTopAppBar(
+            AdaptiveTopAppBar(
                 title = stringResource(R.string.downloads_title),
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
-                            contentDescription = backLabel,
-                        )
-                    }
-                },
+                onBack = onBack,
+                backContentDescription = backLabel,
+                scrollBehavior = scrollBehavior,
                 actions = {
                     if (tasks.any { !it.isActive }) {
                         TextButton(
@@ -108,8 +102,10 @@ fun DownloadsScreen(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(padding),
-                contentPadding = PaddingValues(top = 8.dp, bottom = 28.dp),
+                    .padding(padding)
+                    .miuixPageScroll(scrollBehavior),
+                overscrollEffect = null,
+                contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
             ) {
                 items(tasks, key = { it.id }) { task ->
                     DownloadTaskCard(
@@ -139,7 +135,7 @@ private fun DownloadTaskCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
-            .padding(bottom = 10.dp),
+            .padding(bottom = 12.dp),
         insideMargin = PaddingValues(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

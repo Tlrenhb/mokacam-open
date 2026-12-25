@@ -78,6 +78,12 @@ class CameraRepository(
     }
 
     suspend fun connect() {
+        if (!network.hasLocalNetworkAccess()) {
+            throw CameraException(
+                CameraFailureKind.LocalNetworkPermission,
+                "local network permission is not granted",
+            )
+        }
         network.refresh()
         if (!network.state.value.cameraSubnet) {
             throw CameraException(

@@ -62,6 +62,7 @@ data class SettingSpec(
 
 enum class CameraFailureKind {
     NetworkUnavailable,
+    LocalNetworkPermission,
     ConnectTimeout,
     ConnectFailed,
     TokenFailed,

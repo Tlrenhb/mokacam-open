@@ -37,6 +37,7 @@ private class FakeCameraNetwork : CameraNetworkController {
     override val state: StateFlow<WifiState> = mutableState
     var bindCount = 0
     var unbindCount = 0
+    var localNetworkAccess = true
 
     override fun refresh() = Unit
     override fun cameraSocketFactory(): SocketFactory = SocketFactory.getDefault()
@@ -48,6 +49,8 @@ private class FakeCameraNetwork : CameraNetworkController {
     override fun unbindProcess() {
         unbindCount++
     }
+
+    override fun hasLocalNetworkAccess(): Boolean = localNetworkAccess
 }
 
 class CameraRepositoryTest {
@@ -223,6 +226,28 @@ class CameraRepositoryTest {
                     fail("connect should fail without a camera network")
                 } catch (error: CameraException) {
                     assertEquals(CameraFailureKind.NetworkUnavailable, error.kind)
+                }
+                assertEquals(0, network.bindCount)
+            }
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun connectFailsWithoutLocalNetworkPermission() {
+        val network = FakeCameraNetwork()
+        network.localNetworkAccess = false
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val client = CameraClient("127.0.0.1", 1, defaultRequestTimeoutMs = 100)
+        val repository = CameraRepository(client, network, scope, pollIntervalMs = 60_000)
+        try {
+            runBlocking {
+                try {
+                    repository.connect()
+                    fail("connect should fail without local network permission")
+                } catch (error: CameraException) {
+                    assertEquals(CameraFailureKind.LocalNetworkPermission, error.kind)
                 }
                 assertEquals(0, network.bindCount)
             }

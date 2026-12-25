@@ -32,7 +32,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aee.mokacam.R
 import com.aee.mokacam.data.camera.CameraConnectionState
 import com.aee.mokacam.ui.LocalAppContainer
+import com.aee.mokacam.ui.components.AdaptiveTopAppBar
 import com.aee.mokacam.ui.components.StateMessage
+import com.aee.mokacam.ui.components.miuixPageScroll
 import com.aee.mokacam.ui.components.rememberCameraErrorResolver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -42,19 +44,14 @@ import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.io.File
 import java.io.IOException
@@ -74,6 +71,7 @@ fun FirmwareScreen(onBack: () -> Unit) {
     val errorResolver = rememberCameraErrorResolver()
     val progressFlow = remember { MutableStateFlow(0f) }
     val progress by progressFlow.collectAsStateWithLifecycle()
+    val scrollBehavior = MiuixScrollBehavior()
 
     var selected by remember { mutableStateOf<FirmwareFile?>(null) }
     var copying by remember { mutableStateOf(false) }
@@ -138,16 +136,12 @@ fun FirmwareScreen(onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            SmallTopAppBar(
+            AdaptiveTopAppBar(
                 title = stringResource(R.string.firmware_title),
-                navigationIcon = {
-                    IconButton(onClick = onBack, enabled = !uploading) {
-                        Icon(
-                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
-                            contentDescription = backLabel,
-                        )
-                    }
-                },
+                onBack = onBack,
+                backContentDescription = backLabel,
+                backEnabled = !uploading,
+                scrollBehavior = scrollBehavior,
             )
         },
         snackbarHost = { SnackbarHost(state = snackbarHostState) },
@@ -162,8 +156,11 @@ fun FirmwareScreen(onBack: () -> Unit) {
                 )
             } else {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 28.dp),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .miuixPageScroll(scrollBehavior),
+                    overscrollEffect = null,
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
                 ) {
                     item {
                         Card(
@@ -275,7 +272,7 @@ fun FirmwareScreen(onBack: () -> Unit) {
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
                     TextButton(
                         text = cancelLabel,

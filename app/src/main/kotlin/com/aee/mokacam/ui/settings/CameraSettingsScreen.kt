@@ -31,7 +31,9 @@ import com.aee.mokacam.data.camera.CameraMode
 import com.aee.mokacam.data.camera.CameraProtocol.Keys
 import com.aee.mokacam.data.camera.SettingSpec
 import com.aee.mokacam.ui.LocalAppContainer
+import com.aee.mokacam.ui.components.AdaptiveTopAppBar
 import com.aee.mokacam.ui.components.StateMessage
+import com.aee.mokacam.ui.components.miuixPageScroll
 import com.aee.mokacam.ui.components.rememberCameraErrorResolver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -41,9 +43,9 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Text
@@ -95,6 +97,7 @@ fun CameraSettingsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val errorResolver = rememberCameraErrorResolver()
+    val scrollBehavior = MiuixScrollBehavior()
 
     var specs by remember { mutableStateOf<Map<String, SettingSpec>>(emptyMap()) }
     var loading by remember { mutableStateOf(false) }
@@ -256,19 +259,12 @@ fun CameraSettingsScreen(
 
     Scaffold(
         topBar = {
-            SmallTopAppBar(
+            AdaptiveTopAppBar(
                 title = stringResource(R.string.camera_settings_title),
-                navigationIcon = {
-                    IconButton(
-                        onClick = onBack,
-                        enabled = !operationBusy && !syncing && savingKey == null,
-                    ) {
-                        Icon(
-                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
-                            contentDescription = backLabel,
-                        )
-                    }
-                },
+                onBack = onBack,
+                backContentDescription = backLabel,
+                backEnabled = !operationBusy && !syncing && savingKey == null,
+                scrollBehavior = scrollBehavior,
             )
         },
         snackbarHost = { SnackbarHost(state = snackbarHostState) },
@@ -283,8 +279,11 @@ fun CameraSettingsScreen(
                 )
             } else {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 28.dp),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .miuixPageScroll(scrollBehavior),
+                    overscrollEffect = null,
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
                 ) {
                     when {
                         loading -> item { NoticeCard(message = loadingMessage, showProgress = true) }
@@ -433,7 +432,7 @@ fun CameraSettingsScreen(
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
                     TextButton(
                         text = cancelLabel,

@@ -29,23 +29,24 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.aee.mokacam.R
+import com.aee.mokacam.ui.components.AdaptiveTopAppBar
+import com.aee.mokacam.ui.components.miuixPageScroll
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
 import top.yukonga.miuix.kmp.icon.symbol.Phone
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
 private data class Faq(val question: Int, val answer: Int)
 
@@ -64,6 +65,7 @@ fun SupportScreen(onBack: () -> Unit) {
     val snackbarHostState = remember { SnackbarHostState() }
     val dialFailed = stringResource(R.string.support_dial_failed)
     val backLabel = stringResource(R.string.common_back)
+    val scrollBehavior = MiuixScrollBehavior()
 
     fun dial(number: String) {
         try {
@@ -75,16 +77,11 @@ fun SupportScreen(onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            SmallTopAppBar(
+            AdaptiveTopAppBar(
                 title = stringResource(R.string.support_title),
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
-                            contentDescription = backLabel,
-                        )
-                    }
-                },
+                onBack = onBack,
+                backContentDescription = backLabel,
+                scrollBehavior = scrollBehavior,
             )
         },
         snackbarHost = { SnackbarHost(state = snackbarHostState) },
@@ -92,8 +89,10 @@ fun SupportScreen(onBack: () -> Unit) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(top = 8.dp, bottom = 28.dp),
+                .padding(padding)
+                .miuixPageScroll(scrollBehavior),
+            overscrollEffect = null,
+            contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
         ) {
             item { SmallTitle(text = stringResource(R.string.support_faq_title)) }
             items(faqs) { faq ->
@@ -146,9 +145,11 @@ private fun FaqCard(faq: Faq) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
-            .padding(bottom = 8.dp)
+            .padding(bottom = 12.dp)
             .animateContentSize(),
         insideMargin = PaddingValues(16.dp),
+        pressFeedbackType = PressFeedbackType.Sink,
+        showIndication = true,
         onClick = { expanded = !expanded },
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -184,7 +185,7 @@ private fun PhoneIcon() {
         painter = rememberSymbolPainter(MiuixIcons.Symbol.Phone),
         contentDescription = null,
         modifier = Modifier
-            .padding(end = 8.dp)
+            .padding(end = 16.dp)
             .size(20.dp),
         tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
     )

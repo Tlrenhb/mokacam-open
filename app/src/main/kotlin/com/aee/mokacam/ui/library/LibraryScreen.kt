@@ -7,7 +7,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,7 +26,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,8 +43,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
@@ -59,23 +57,30 @@ import com.aee.mokacam.data.camera.CameraFolder
 import com.aee.mokacam.data.media.LocalMediaItem
 import com.aee.mokacam.data.media.ViewerItem
 import com.aee.mokacam.ui.LocalAppContainer
+import com.aee.mokacam.ui.components.AdaptiveTopAppBar
 import com.aee.mokacam.ui.components.StateMessage
+import com.aee.mokacam.ui.components.miuixPageScroll
 import com.aee.mokacam.ui.components.rememberCameraErrorResolver
 import com.aee.mokacam.ui.components.rememberDownloadNotificationPermission
 import com.aee.mokacam.ui.components.rememberLocalMediaDeleter
 import com.aee.mokacam.ui.components.shareLocalMedia
+import com.aee.mokacam.ui.permission.LocalLocalNetworkPermission
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.basic.Badge
+import top.yukonga.miuix.kmp.basic.BadgedBox
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+import top.yukonga.miuix.kmp.basic.Checkbox
+import top.yukonga.miuix.kmp.basic.CheckboxDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.TabRow
@@ -87,11 +92,11 @@ import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Download
 import top.yukonga.miuix.kmp.icon.symbol.Folder
-import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.icon.symbol.Play
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.icon.symbol.Share
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
@@ -116,6 +121,8 @@ fun LibraryScreen(
     val camera = container.camera
     val connection by camera.connection.collectAsStateWithLifecycle()
     val connected = connection is CameraConnectionState.Connected
+    val localNetworkPermission = LocalLocalNetworkPermission.current
+    val permissionMissing = localNetworkPermission.required && !localNetworkPermission.granted
     val activeDownloads by container.downloads.activeCount.collectAsStateWithLifecycle()
 
     val permissions = remember {
@@ -170,11 +177,18 @@ fun LibraryScreen(
     var deleteDone by remember { mutableIntStateOf(0) }
     var deleteTotal by remember { mutableIntStateOf(0) }
     var connecting by remember { mutableStateOf(false) }
+    val scrollBehavior = MiuixScrollBehavior()
 
     fun exitSelection() {
         selectionMode = false
         selectedLocalUris = emptySet()
         selectedCameraPaths = emptySet()
+    }
+
+    LaunchedEffect(selectedSegment, cameraFolder) {
+        scrollBehavior.state.heightOffset = 0f
+        scrollBehavior.state.contentOffset = 0f
+        scrollBehavior.state.overscrollOffset = 0f
     }
 
     val localLoadFailed = stringResource(R.string.library_local_error_title)
@@ -394,6 +408,10 @@ fun LibraryScreen(
     val localErrorRetry = stringResource(R.string.common_retry)
     val cameraOffTitle = stringResource(R.string.library_camera_off_title)
     val cameraOffMessage = stringResource(R.string.library_camera_off_message)
+    val permissionTitle = stringResource(R.string.permission_local_network_title)
+    val permissionMessage = stringResource(R.string.permission_local_network_message)
+    val permissionHint = stringResource(R.string.permission_local_network_hint)
+    val permissionGrant = stringResource(R.string.permission_local_network_grant)
     val cameraConnect = stringResource(R.string.library_camera_connect)
     val cameraConnecting = stringResource(R.string.library_camera_connecting)
     val cameraEmptyFoldersTitle = stringResource(R.string.library_camera_empty_folders_title)
@@ -425,17 +443,18 @@ fun LibraryScreen(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        containerColor = MiuixTheme.colorScheme.background,
+        containerColor = MiuixTheme.colorScheme.surface,
         contentWindowInsets = WindowInsets(0),
         snackbarHost = { SnackbarHost(state = snackbarHostState) },
         topBar = {
-            SmallTopAppBar(
+            AdaptiveTopAppBar(
                 title = when {
                     selectionMode -> selectCountLabel
                     selectedSegment == SEGMENT_CAMERA && cameraFolder != null -> cameraFolder.orEmpty()
                     selectedSegment == SEGMENT_CAMERA -> cameraTitle
                     else -> localTitle
                 },
+                scrollBehavior = scrollBehavior,
                 navigationIcon = {
                     if (selectionMode) {
                         IconButton(onClick = ::exitSelection) {
@@ -504,6 +523,26 @@ fun LibraryScreen(
                         )
                     }
                 },
+                bottomContent = {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp)
+                            .padding(bottom = 12.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        TabRow(
+                            tabs = listOf(localTab, cameraTab),
+                            selectedTabIndex = selectedSegment,
+                            onTabSelected = { index ->
+                                if (index != selectedSegment) {
+                                    exitSelection()
+                                    onSegmentChange(index)
+                                }
+                            },
+                        )
+                    }
+                },
             )
         },
     ) { padding ->
@@ -512,159 +551,149 @@ fun LibraryScreen(
                 .fillMaxSize()
                 .padding(padding),
         ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp, bottom = 6.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    TabRow(
-                        tabs = listOf(localTab, cameraTab),
-                        selectedTabIndex = selectedSegment,
-                        onTabSelected = { index ->
-                            if (index != selectedSegment) {
-                                exitSelection()
-                                onSegmentChange(index)
+            if (selectedSegment == SEGMENT_LOCAL) {
+                when {
+                    !hasPermission -> StateMessage(
+                        title = localPermissionTitle,
+                        message = localPermissionMessage,
+                        actionLabel = localPermissionAction,
+                        onAction = { permissionLauncher.launch(permissions) },
+                    )
+                    localLoading -> Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                        ) { InfiniteProgressIndicator() }
+                    localError != null -> StateMessage(
+                        title = localError.orEmpty(),
+                        actionLabel = localErrorRetry,
+                        onAction = { reloadKey++ },
+                    )
+                    localItems.isNullOrEmpty() -> StateMessage(
+                        title = localEmptyTitle,
+                        message = localEmptyMessage,
+                    )
+                            else -> LocalMediaGrid(
+                                items = localItems.orEmpty(),
+                                modifier = Modifier.miuixPageScroll(scrollBehavior),
+                                selectionMode = selectionMode,
+                        selectedUris = selectedLocalUris,
+                        onClick = { item ->
+                            if (selectionMode) toggleLocal(item) else openLocalViewer(item)
+                        },
+                        onLongClick = { item ->
+                            if (!selectionMode) {
+                                selectionMode = true
+                                selectedLocalUris = selectedLocalUris + item.uri.toString()
+                            } else {
+                                toggleLocal(item)
                             }
                         },
                     )
                 }
-                Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                    if (selectedSegment == SEGMENT_LOCAL) {
+            } else {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    if (deleting) {
+                        DeleteProgress(
+                            done = deleteDone,
+                            total = deleteTotal,
+                            label = deleteProgressFormat,
+                        )
+                    }
+                    Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
                         when {
-                            !hasPermission -> StateMessage(
-                                title = localPermissionTitle,
-                                message = localPermissionMessage,
-                                actionLabel = localPermissionAction,
-                                onAction = { permissionLauncher.launch(permissions) },
+                            permissionMissing -> StateMessage(
+                                title = permissionTitle,
+                                message = permissionMessage + "\n\n" + permissionHint,
+                                actionLabel = permissionGrant,
+                                onAction = localNetworkPermission.request,
                             )
-                            localLoading -> Box(
+                            !connected -> StateMessage(
+                                title = cameraOffTitle,
+                                message = notConnectedMessage,
+                                actionLabel = if (connecting || connection is CameraConnectionState.Connecting) {
+                                    cameraConnecting
+                                } else {
+                                    cameraConnect
+                                },
+                                onAction = ::connectCamera,
+                            )
+                            cameraLoading -> Box(
                                 modifier = Modifier.fillMaxSize(),
                                 contentAlignment = Alignment.Center,
-                            ) { CircularProgressIndicator() }
-                            localError != null -> StateMessage(
-                                title = localError.orEmpty(),
-                                actionLabel = localErrorRetry,
+                                    ) { InfiniteProgressIndicator() }
+                            cameraError != null -> StateMessage(
+                                title = cameraLoadFailed,
+                                message = cameraError,
+                                actionLabel = cameraRetry,
                                 onAction = { reloadKey++ },
                             )
-                            localItems.isNullOrEmpty() -> StateMessage(
-                                title = localEmptyTitle,
-                                message = localEmptyMessage,
-                            )
-                            else -> LocalMediaGrid(
-                                items = localItems.orEmpty(),
-                                selectionMode = selectionMode,
-                                selectedUris = selectedLocalUris,
-                                onClick = { item ->
-                                    if (selectionMode) toggleLocal(item) else openLocalViewer(item)
-                                },
-                                onLongClick = { item ->
-                                    if (!selectionMode) {
-                                        selectionMode = true
-                                        selectedLocalUris = selectedLocalUris + item.uri.toString()
-                                    } else {
-                                        toggleLocal(item)
-                                    }
-                                },
-                            )
-                        }
-                    } else {
-                        Column(modifier = Modifier.fillMaxSize()) {
-                            if (deleting) {
-                                DeleteProgress(
-                                    done = deleteDone,
-                                    total = deleteTotal,
-                                    label = deleteProgressFormat,
-                                )
-                            }
-                            Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                                when {
-                                    !connected -> StateMessage(
-                                        title = cameraOffTitle,
-                                        message = notConnectedMessage,
-                                        actionLabel = if (connecting || connection is CameraConnectionState.Connecting) {
-                                            cameraConnecting
-                                        } else {
-                                            cameraConnect
-                                        },
-                                        onAction = ::connectCamera,
+                            cameraFolder == null -> {
+                                val list = folders.orEmpty()
+                                if (list.isEmpty()) {
+                                    StateMessage(
+                                        title = cameraEmptyFoldersTitle,
+                                        message = cameraEmptyMessage,
                                     )
-                                    cameraLoading -> Box(
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentAlignment = Alignment.Center,
-                                    ) { CircularProgressIndicator() }
-                                    cameraError != null -> StateMessage(
-                                        title = cameraLoadFailed,
-                                        message = cameraError,
-                                        actionLabel = cameraRetry,
-                                        onAction = { reloadKey++ },
-                                    )
-                                    cameraFolder == null -> {
-                                        val list = folders.orEmpty()
-                                        if (list.isEmpty()) {
-                                            StateMessage(
-                                                title = cameraEmptyFoldersTitle,
-                                                message = cameraEmptyMessage,
-                                            )
-                                        } else {
+                                } else {
                                             LazyColumn(
-                                                modifier = Modifier.fillMaxSize(),
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    .miuixPageScroll(scrollBehavior),
+                                                overscrollEffect = null,
                                                 contentPadding = PaddingValues(
                                                     start = 12.dp,
                                                     end = 12.dp,
                                                     top = 4.dp,
-                                                    bottom = 24.dp,
-                                                ),
-                                            ) {
-                                                item {
-                                                    Card(modifier = Modifier.fillMaxWidth()) {
-                                                        list.forEach { folder ->
-                                                            ArrowPreference(
-                                                                title = folder.name,
-                                                                startAction = {
-                                                                    Icon(
-                                                                        painter = rememberSymbolPainter(
-                                                                            MiuixIcons.Symbol.Folder,
-                                                                        ),
-                                                                        contentDescription = null,
-                                                                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                                                        modifier = Modifier.size(22.dp),
-                                                                    )
-                                                                },
-                                                                onClick = {
-                                                                    cameraFolder = folder.name
-                                                                    exitSelection()
-                                                                },
+                                                    bottom = 16.dp,
+                                        ),
+                                    ) {
+                                        item {
+                                            Card(modifier = Modifier.fillMaxWidth()) {
+                                                list.forEach { folder ->
+                                                    ArrowPreference(
+                                                        title = folder.name,
+                                                        startAction = {
+                                                            Icon(
+                                                                painter = rememberSymbolPainter(
+                                                                    MiuixIcons.Symbol.Folder,
+                                                                ),
+                                                                contentDescription = null,
+                                                                tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                                                modifier = Modifier.size(22.dp),
                                                             )
-                                                        }
-                                                    }
+                                                        },
+                                                        onClick = {
+                                                            cameraFolder = folder.name
+                                                            exitSelection()
+                                                        },
+                                                    )
                                                 }
                                             }
                                         }
                                     }
-                                    files.isNullOrEmpty() -> StateMessage(
-                                        title = cameraEmptyFilesTitle,
-                                        message = cameraEmptyMessage,
-                                    )
-                                    else -> CameraMediaGrid(
-                                        items = files.orEmpty(),
-                                        selectionMode = selectionMode,
-                                        selectedPaths = selectedCameraPaths,
-                                        onClick = { file ->
-                                            if (selectionMode) toggleCamera(file) else openCameraViewer(file)
-                                        },
-                                        onLongClick = { file ->
-                                            if (!selectionMode) {
-                                                selectionMode = true
-                                                selectedCameraPaths = selectedCameraPaths + file.remotePath
-                                            } else {
-                                                toggleCamera(file)
-                                            }
-                                        },
-                                    )
                                 }
                             }
+                            files.isNullOrEmpty() -> StateMessage(
+                                title = cameraEmptyFilesTitle,
+                                message = cameraEmptyMessage,
+                            )
+                                    else -> CameraMediaGrid(
+                                        items = files.orEmpty(),
+                                        modifier = Modifier.miuixPageScroll(scrollBehavior),
+                                        selectionMode = selectionMode,
+                                selectedPaths = selectedCameraPaths,
+                                onClick = { file ->
+                                    if (selectionMode) toggleCamera(file) else openCameraViewer(file)
+                                },
+                                onLongClick = { file ->
+                                    if (!selectionMode) {
+                                        selectionMode = true
+                                        selectedCameraPaths = selectedCameraPaths + file.remotePath
+                                    } else {
+                                        toggleCamera(file)
+                                    }
+                                },
+                            )
                         }
                     }
                 }
@@ -678,7 +707,7 @@ fun LibraryScreen(
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
                     TextButton(
                         text = cancelLabel,
@@ -710,30 +739,23 @@ private fun DownloadActionButton(
     onClick: () -> Unit,
     contentDescription: String,
 ) {
-    Box(contentAlignment = Alignment.TopEnd) {
+    BadgedBox(
+        badge = {
+            if (activeCount > 0) {
+                Badge {
+                    Text(
+                        text = if (activeCount > 99) "99+" else activeCount.toString(),
+                    )
+                }
+            }
+        },
+    ) {
         IconButton(onClick = onClick) {
             Icon(
                 painter = rememberSymbolPainter(MiuixIcons.Symbol.Download),
                 contentDescription = contentDescription,
                 modifier = Modifier.size(24.dp),
             )
-        }
-        if (activeCount > 0) {
-            Box(
-                modifier = Modifier
-                    .padding(top = 4.dp, end = 4.dp)
-                    .size(16.dp)
-                    .clip(CircleShape)
-                    .background(MiuixTheme.colorScheme.error),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = activeCount.coerceAtMost(99).toString(),
-                    style = MiuixTheme.textStyles.footnote2,
-                    color = MiuixTheme.colorScheme.onError,
-                    fontSize = 9.sp,
-                )
-            }
         }
     }
 }
@@ -762,6 +784,7 @@ private fun DeleteProgress(done: Int, total: Int, label: String) {
 @Composable
 private fun LocalMediaGrid(
     items: List<LocalMediaItem>,
+    modifier: Modifier = Modifier,
     selectionMode: Boolean,
     selectedUris: Set<String>,
     onClick: (LocalMediaItem) -> Unit,
@@ -769,7 +792,8 @@ private fun LocalMediaGrid(
 ) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(112.dp),
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize(),
+        overscrollEffect = null,
         contentPadding = PaddingValues(
             start = 12.dp,
             end = 12.dp,
@@ -797,6 +821,7 @@ private fun LocalMediaGrid(
 @Composable
 private fun CameraMediaGrid(
     items: List<CameraFile>,
+    modifier: Modifier = Modifier,
     selectionMode: Boolean,
     selectedPaths: Set<String>,
     onClick: (CameraFile) -> Unit,
@@ -804,7 +829,8 @@ private fun CameraMediaGrid(
 ) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(112.dp),
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize(),
+        overscrollEffect = null,
         contentPadding = PaddingValues(
             start = 12.dp,
             end = 12.dp,
@@ -839,7 +865,6 @@ private fun MediaTile(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(18.dp)
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -853,7 +878,7 @@ private fun MediaTile(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .clip(shape)
+                .squircleClip(cornerRadius = 18.dp)
                 .background(MiuixTheme.colorScheme.secondaryContainer),
         ) {
             if (isVideo) {
@@ -899,32 +924,19 @@ private fun MediaTile(
                 )
             }
             if (selectionMode) {
-                Box(
+                Checkbox(
+                    state = ToggleableState(selected),
+                    onClick = onClick,
+                    colors = CheckboxDefaults.checkboxColors(
+                        checkedForegroundColor = MiuixTheme.colorScheme.onPrimary,
+                        checkedBackgroundColor = MiuixTheme.colorScheme.primary,
+                        uncheckedForegroundColor = MiuixTheme.colorScheme.onPrimary,
+                        uncheckedBackgroundColor = MiuixTheme.colorScheme.windowDimming,
+                    ),
                     modifier = Modifier
                         .align(Alignment.TopStart)
-                        .padding(8.dp)
-                        .size(24.dp)
-                        .clip(CircleShape)
-                        .then(
-                            if (selected) {
-                                Modifier.background(MiuixTheme.colorScheme.primary)
-                            } else {
-                                Modifier
-                                    .background(Color.Black.copy(alpha = 0.30f))
-                                    .border(1.5.dp, Color.White, CircleShape)
-                            },
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (selected) {
-                        Icon(
-                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Ok),
-                            contentDescription = null,
-                            tint = MiuixTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
-                }
+                        .padding(8.dp),
+                )
             }
         }
     }

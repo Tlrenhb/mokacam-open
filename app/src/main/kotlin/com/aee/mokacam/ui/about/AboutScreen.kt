@@ -23,16 +23,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.aee.mokacam.BuildConfig
 import com.aee.mokacam.R
+import com.aee.mokacam.ui.components.AdaptiveTopAppBar
+import com.aee.mokacam.ui.components.miuixPageScroll
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.Camera1
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -48,26 +48,24 @@ private const val COIL_URL = "https://github.com/coil-kt/coil"
 fun AboutScreen(onBack: () -> Unit) {
     val uriHandler = LocalUriHandler.current
     val backLabel = stringResource(R.string.common_back)
+    val scrollBehavior = MiuixScrollBehavior()
     Scaffold(
         topBar = {
-            SmallTopAppBar(
+            AdaptiveTopAppBar(
                 title = stringResource(R.string.about_title),
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
-                            contentDescription = backLabel,
-                        )
-                    }
-                },
+                onBack = onBack,
+                backContentDescription = backLabel,
+                scrollBehavior = scrollBehavior,
             )
         },
     ) { padding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(top = 8.dp, bottom = 28.dp),
+                .padding(padding)
+                .miuixPageScroll(scrollBehavior),
+            overscrollEffect = null,
+            contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
         ) {
             item {
                 Card(
@@ -75,7 +73,6 @@ fun AboutScreen(onBack: () -> Unit) {
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp)
                         .padding(bottom = 12.dp),
-                    cornerRadius = 24.dp,
                     insideMargin = PaddingValues(20.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {

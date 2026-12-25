@@ -1,10 +1,17 @@
 package com.aee.mokacam.ui
 
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxSize
 import com.aee.mokacam.ui.about.AboutScreen
@@ -14,20 +21,53 @@ import com.aee.mokacam.ui.downloads.DownloadsScreen
 import com.aee.mokacam.ui.legal.LegalScreen
 import com.aee.mokacam.ui.live.LiveScreen
 import com.aee.mokacam.ui.navigation.Route
+import com.aee.mokacam.ui.permission.LocalLocalNetworkPermission
+import com.aee.mokacam.ui.permission.rememberLocalNetworkPermissionAccess
 import com.aee.mokacam.ui.settings.CameraSettingsScreen
 import com.aee.mokacam.ui.settings.FirmwareScreen
 import com.aee.mokacam.ui.settings.WifiSettingsScreen
 import com.aee.mokacam.ui.shell.AppShell
+import com.aee.mokacam.ui.shell.ShellSelectionCoordinator
 import com.aee.mokacam.ui.support.SupportScreen
 import com.aee.mokacam.ui.viewer.ViewerScreen
+import com.aee.mokacam.ui.window.LocalIsWideScreen
+import com.aee.mokacam.ui.window.rememberIsWideScreen
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.rememberNavBackStack
+import kotlinx.coroutines.flow.collect
 
 @Composable
 fun MokacamApp() {
-    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
-    var librarySegment by rememberSaveable { mutableIntStateOf(0) }
+    val selectedIndexState = rememberSaveable { mutableIntStateOf(0) }
+    val librarySegmentState = rememberSaveable { mutableIntStateOf(0) }
+    val pagerState = rememberPagerState(
+        initialPage = selectedIndexState.intValue.coerceIn(0, 2),
+        pageCount = { 3 },
+    )
+    val shellScope = rememberCoroutineScope()
+    val shellSelection = remember(pagerState, shellScope) {
+        ShellSelectionCoordinator(
+            pagerState = pagerState,
+            scope = shellScope,
+            selectedIndexState = selectedIndexState,
+            librarySegmentState = librarySegmentState,
+        )
+    }
+    var permissionRequested by rememberSaveable { mutableStateOf(false) }
+    val localNetworkPermission = rememberLocalNetworkPermissionAccess()
+    val isWideScreen = rememberIsWideScreen()
     val backStack = rememberNavBackStack<Route>(Route.Shell)
+
+    LaunchedEffect(pagerState, shellSelection) {
+        snapshotFlow { pagerState.currentPage }.collect { shellSelection.syncPage() }
+    }
+
+    LaunchedEffect(localNetworkPermission.required, localNetworkPermission.granted) {
+        if (localNetworkPermission.required && !localNetworkPermission.granted && !permissionRequested) {
+            permissionRequested = true
+            localNetworkPermission.request()
+        }
+    }
 
     fun push(route: Route) {
         if (route !in backStack) {
@@ -41,16 +81,18 @@ fun MokacamApp() {
         }
     }
 
-    NavDisplay(
-        backStack = backStack,
-        modifier = Modifier.fillMaxSize(),
+    CompositionLocalProvider(
+        LocalLocalNetworkPermission provides localNetworkPermission,
+        LocalIsWideScreen provides isWideScreen,
     ) {
+        NavDisplay(
+            backStack = backStack,
+            modifier = Modifier.fillMaxSize(),
+        ) {
         entry<Route.Shell> {
             AppShell(
-                selectedTab = selectedTab,
-                onSelectedTabChange = { selectedTab = it },
-                librarySegment = librarySegment,
-                onLibrarySegmentChange = { librarySegment = it },
+                pagerState = pagerState,
+                selection = shellSelection,
                 isActive = backStack.lastOrNull() == Route.Shell,
                 onOpenLive = { push(Route.Live) },
                 onOpenCameraSettings = { push(Route.CameraSettings) },
@@ -68,8 +110,8 @@ fun MokacamApp() {
                 onBack = ::pop,
                 onOpenSettings = { push(Route.CameraSettings) },
                 onOpenGallery = {
-                    selectedTab = 1
-                    librarySegment = 1
+                    shellSelection.selectLibrarySegment(1)
+                    shellSelection.select(1)
                     while (backStack.size > 1) {
                         backStack.removeLastOrNull()
                     }
@@ -115,6 +157,7 @@ fun MokacamApp() {
         }
         entry<Route.About> {
             AboutScreen(onBack = ::pop)
+        }
         }
     }
 }

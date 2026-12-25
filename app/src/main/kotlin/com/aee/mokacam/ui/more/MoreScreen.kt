@@ -19,20 +19,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aee.mokacam.BuildConfig
 import com.aee.mokacam.R
 import com.aee.mokacam.ui.LocalAppContainer
+import com.aee.mokacam.ui.components.AdaptiveTopAppBar
+import com.aee.mokacam.ui.components.miuixPageScroll
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Camera1
 import top.yukonga.miuix.kmp.icon.symbol.Document
@@ -62,10 +62,10 @@ fun MoreScreen(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        containerColor = MiuixTheme.colorScheme.background,
+        containerColor = MiuixTheme.colorScheme.surface,
         contentWindowInsets = WindowInsets(0),
         topBar = {
-            TopAppBar(
+            AdaptiveTopAppBar(
                 title = stringResource(R.string.more_title),
                 subtitle = version,
                 scrollBehavior = scrollBehavior,
@@ -75,10 +75,11 @@ fun MoreScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
+                .miuixPageScroll(scrollBehavior),
+            overscrollEffect = null,
             contentPadding = PaddingValues(
                 top = innerPadding.calculateTopPadding(),
-                bottom = innerPadding.calculateBottomPadding() + 28.dp,
+                bottom = 16.dp,
             ),
         ) {
             item {
@@ -164,9 +165,8 @@ private fun MoreBrandCard() {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
-            .padding(top = 12.dp, bottom = 4.dp),
-        cornerRadius = 24.dp,
-        insideMargin = PaddingValues(18.dp),
+            .padding(top = 12.dp, bottom = 12.dp),
+        insideMargin = PaddingValues(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
@@ -204,7 +204,9 @@ private fun MoreIcon(symbol: VariableSymbol) {
     Icon(
         painter = rememberSymbolPainter(symbol),
         contentDescription = null,
-        modifier = Modifier.size(22.dp),
+        modifier = Modifier
+            .padding(end = 16.dp)
+            .size(22.dp),
         tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
     )
 }

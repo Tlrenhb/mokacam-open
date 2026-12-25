@@ -15,6 +15,7 @@ import java.io.IOException
 @Composable
 fun rememberCameraErrorResolver(): (Throwable) -> String {
     val networkUnavailable = stringResource(R.string.error_network_unavailable)
+    val localNetworkPermission = stringResource(R.string.error_local_network_permission)
     val connectTimeout = stringResource(R.string.error_connect_timeout)
     val connectFailed = stringResource(R.string.error_connect_failed)
     val tokenFailed = stringResource(R.string.error_token_failed)
@@ -28,6 +29,7 @@ fun rememberCameraErrorResolver(): (Throwable) -> String {
     val unknown = stringResource(R.string.error_unknown)
     return remember(
         networkUnavailable,
+        localNetworkPermission,
         connectTimeout,
         connectFailed,
         tokenFailed,
@@ -44,6 +46,7 @@ fun rememberCameraErrorResolver(): (Throwable) -> String {
             if (error is CameraException) {
                 when (error.kind) {
                     CameraFailureKind.NetworkUnavailable -> networkUnavailable
+                    CameraFailureKind.LocalNetworkPermission -> localNetworkPermission
                     CameraFailureKind.ConnectTimeout -> connectTimeout
                     CameraFailureKind.ConnectFailed -> connectFailed
                     CameraFailureKind.TokenFailed -> tokenFailed

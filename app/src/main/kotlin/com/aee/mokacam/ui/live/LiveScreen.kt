@@ -4,7 +4,6 @@ package com.aee.mokacam.ui.live
 
 import android.content.pm.ActivityInfo
 import android.view.WindowManager
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
@@ -39,7 +38,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -90,6 +88,7 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
+import top.yukonga.miuix.kmp.basic.SnackbarDuration
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.AllSdCardData
@@ -274,7 +273,10 @@ fun LiveScreen(
                 if (!exiting) {
                     exiting = true
                     val message = if (!networkState.cameraSubnet) wifiLostMessage else connectionLostMessage
-                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                    snackbarHostState.showSnackbar(
+                        message = message,
+                        duration = SnackbarDuration.Custom(durationMillis = 2000L),
+                    )
                     onBack()
                 }
             }
@@ -695,19 +697,16 @@ private fun ModeSegmentedControl(
     onSelectPhoto: () -> Unit,
 ) {
     Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .background(Color.Black.copy(alpha = 0.42f))
-            .padding(3.dp)
-            .alpha(if (enabled) 1f else 0.45f),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        ModeSegment(
+        ModeButton(
             label = videoLabel,
             selected = mode == CameraMode.Video,
             enabled = enabled,
             onClick = onSelectVideo,
         )
-        ModeSegment(
+        ModeButton(
             label = photoLabel,
             selected = mode == CameraMode.Photo,
             enabled = enabled,
@@ -717,24 +716,37 @@ private fun ModeSegmentedControl(
 }
 
 @Composable
-private fun ModeSegment(
+private fun ModeButton(
     label: String,
     selected: Boolean,
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .background(if (selected) Color.White else Color.Transparent)
-            .clickable(enabled = enabled, role = Role.Tab, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 7.dp),
-        contentAlignment = Alignment.Center,
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        cornerRadius = 50.dp,
+        minWidth = 0.dp,
+        minHeight = 34.dp,
+        colors = ButtonDefaults.buttonColors(
+            color = if (selected) Color.White else Color.Black.copy(alpha = 0.42f),
+            disabledColor = if (selected) {
+                Color.White.copy(alpha = 0.45f)
+            } else {
+                Color.Black.copy(alpha = 0.25f)
+            },
+            contentColor = if (selected) Color.Black else Color.White,
+            disabledContentColor = if (selected) {
+                Color.Black.copy(alpha = 0.5f)
+            } else {
+                Color.White.copy(alpha = 0.5f)
+            },
+        ),
+        insideMargin = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
     ) {
         Text(
             text = label,
             style = MiuixTheme.textStyles.button,
-            color = if (selected) Color.Black else Color.White,
         )
     }
 }
@@ -790,16 +802,19 @@ private fun OverlayRoundButton(
     IconButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier
-            .size(48.dp)
-            .clip(CircleShape)
-            .background(Color.Black.copy(alpha = 0.38f))
-            .alpha(if (enabled) 1f else 0.45f),
+        backgroundColor = if (enabled) {
+            Color.Black.copy(alpha = 0.38f)
+        } else {
+            Color.Black.copy(alpha = 0.25f)
+        },
+        cornerRadius = 24.dp,
+        minWidth = 48.dp,
+        minHeight = 48.dp,
     ) {
         Icon(
             painter = rememberSymbolPainter(symbol),
             contentDescription = contentDescription,
-            tint = Color.White,
+            tint = if (enabled) Color.White else Color.White.copy(alpha = 0.5f),
             modifier = Modifier.size(24.dp),
         )
     }
@@ -940,4 +955,3 @@ private fun batterySymbol(level: Int?, charging: Boolean): VariableSymbol {
         else -> if (charging) MiuixIcons.Symbol.BatteryNew100Charging else MiuixIcons.Symbol.BatteryNew100Normal
     }
 }
-

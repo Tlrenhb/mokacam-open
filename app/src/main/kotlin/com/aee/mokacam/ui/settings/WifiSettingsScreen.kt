@@ -10,9 +10,8 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.OutputTransformation
-import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,34 +27,27 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aee.mokacam.R
 import com.aee.mokacam.data.camera.CameraConnectionState
 import com.aee.mokacam.ui.LocalAppContainer
+import com.aee.mokacam.ui.components.AdaptiveTopAppBar
+import com.aee.mokacam.ui.components.MiuixSecureTextField
 import com.aee.mokacam.ui.components.StateMessage
+import com.aee.mokacam.ui.components.miuixPageScroll
 import com.aee.mokacam.ui.components.rememberCameraErrorResolver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-
-private val passwordMask = object : OutputTransformation {
-    override fun TextFieldBuffer.transformOutput() {
-        if (length > 0) replace(0, length, "•".repeat(length))
-    }
-}
 
 @Composable
 fun WifiSettingsScreen(onBack: () -> Unit) {
@@ -67,8 +59,8 @@ fun WifiSettingsScreen(onBack: () -> Unit) {
     val errorResolver = rememberCameraErrorResolver()
 
     val ssidState = rememberTextFieldState()
-    val passwordState = rememberTextFieldState()
-    val confirmState = rememberTextFieldState()
+    val passwordState = remember { TextFieldState() }
+    val confirmState = remember { TextFieldState() }
     var ssidError by remember { mutableStateOf<String?>(null) }
     var passwordError by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
@@ -82,6 +74,7 @@ fun WifiSettingsScreen(onBack: () -> Unit) {
     val notConnectedTitle = stringResource(R.string.camera_wifi_not_connected)
     val notConnectedHint = stringResource(R.string.camera_wifi_not_connected_hint)
     val backLabel = stringResource(R.string.common_back)
+    val scrollBehavior = MiuixScrollBehavior()
 
     fun saveSsid() {
         ssidError = null
@@ -148,16 +141,12 @@ fun WifiSettingsScreen(onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            SmallTopAppBar(
+            AdaptiveTopAppBar(
                 title = stringResource(R.string.camera_wifi_title),
-                navigationIcon = {
-                    IconButton(onClick = onBack, enabled = !saving) {
-                        Icon(
-                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
-                            contentDescription = backLabel,
-                        )
-                    }
-                },
+                onBack = onBack,
+                backContentDescription = backLabel,
+                backEnabled = !saving,
+                scrollBehavior = scrollBehavior,
             )
         },
         snackbarHost = { SnackbarHost(state = snackbarHostState) },
@@ -172,8 +161,11 @@ fun WifiSettingsScreen(onBack: () -> Unit) {
                 )
             } else {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 28.dp),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .miuixPageScroll(scrollBehavior),
+                    overscrollEffect = null,
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
                 ) {
                     item {
                         Card(
@@ -207,13 +199,20 @@ fun WifiSettingsScreen(onBack: () -> Unit) {
                                 enabled = connected && !saving,
                                 lineLimits = TextFieldLineLimits.SingleLine,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
+                                colors = TextFieldDefaults.textFieldColors(
+                                    labelColor = if (ssidError != null) {
+                                        MiuixTheme.colorScheme.error
+                                    } else {
+                                        MiuixTheme.colorScheme.onSecondaryContainer
+                                    },
+                                ),
                             )
                             if (ssidError != null) {
                                 Text(
                                     text = ssidError.orEmpty(),
-                                    style = MiuixTheme.textStyles.footnote1,
+                                    style = MiuixTheme.textStyles.body2,
                                     color = MiuixTheme.colorScheme.error,
-                                    modifier = Modifier.padding(top = 8.dp),
+                                    modifier = Modifier.padding(start = 16.dp, top = 4.dp),
                                 )
                             }
                             Button(
@@ -237,34 +236,28 @@ fun WifiSettingsScreen(onBack: () -> Unit) {
                                 .padding(bottom = 12.dp),
                             insideMargin = PaddingValues(16.dp),
                         ) {
-                            TextField(
+                            MiuixSecureTextField(
                                 state = passwordState,
                                 modifier = Modifier.fillMaxWidth(),
                                 label = stringResource(R.string.camera_wifi_password_label),
-                                useLabelAsPlaceholder = true,
                                 enabled = connected && !saving,
-                                lineLimits = TextFieldLineLimits.SingleLine,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                                outputTransformation = passwordMask,
+                                isError = passwordError != null,
                             )
-                            TextField(
+                            MiuixSecureTextField(
                                 state = confirmState,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(top = 12.dp),
                                 label = stringResource(R.string.camera_wifi_confirm_label),
-                                useLabelAsPlaceholder = true,
                                 enabled = connected && !saving,
-                                lineLimits = TextFieldLineLimits.SingleLine,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                                outputTransformation = passwordMask,
+                                isError = passwordError != null,
                             )
                             if (passwordError != null) {
                                 Text(
                                     text = passwordError.orEmpty(),
-                                    style = MiuixTheme.textStyles.footnote1,
+                                    style = MiuixTheme.textStyles.body2,
                                     color = MiuixTheme.colorScheme.error,
-                                    modifier = Modifier.padding(top = 8.dp),
+                                    modifier = Modifier.padding(start = 16.dp, top = 4.dp),
                                 )
                             }
                             Button(

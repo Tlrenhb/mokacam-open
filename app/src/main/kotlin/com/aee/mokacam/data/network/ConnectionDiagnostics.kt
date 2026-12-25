@@ -15,7 +15,7 @@ import java.net.Socket
 import java.util.concurrent.TimeUnit
 import javax.net.SocketFactory
 
-enum class DiagnosticId { CommandPort, FilePort, RtspPort, Http, Handshake }
+enum class DiagnosticId { LocalNetworkPermission, CommandPort, FilePort, RtspPort, Http, Handshake }
 
 data class DiagnosticCheck(
     val id: DiagnosticId,
@@ -33,6 +33,13 @@ class ConnectionDiagnostics(
 ) {
     suspend fun run(includeHandshake: Boolean): List<DiagnosticCheck> {
         network.refresh()
+        val permissionOk = network.hasLocalNetworkAccess()
+        val permissionCheck = DiagnosticCheck(
+            id = DiagnosticId.LocalNetworkPermission,
+            ok = permissionOk,
+            detail = if (permissionOk) "granted" else "not granted",
+        )
+        if (!permissionOk) return listOf(permissionCheck)
         val factory = network.cameraSocketFactory()
         val checks = coroutineScope {
             listOf(
@@ -41,7 +48,7 @@ class ConnectionDiagnostics(
                 async { tcpCheck(DiagnosticId.RtspPort, CameraProtocol.DEFAULT_HOST, 554, factory) },
                 async { httpCheck(factory) },
             ).awaitAll()
-        }.toMutableList()
+        }.toMutableList().apply { add(0, permissionCheck) }
         if (includeHandshake) {
             checks += handshakeCheck(factory)
         }
