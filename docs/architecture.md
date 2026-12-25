@@ -35,11 +35,12 @@ Miuix 负责页面壳、主题、偏好项、下拉/对话框/底部弹层、导
 
 `CameraRepository.connect()` 的顺序：
 
-1. 刷新相机网络状态；
-2. 没有 `192.168.42.x` 网络时抛出 `NetworkUnavailable`；
-3. 绑定进程到相机网络；
-4. 连接 7878 并完成 token 握手；
-5. 启动遥测轮询，再尽力刷新设置和遥测。
+1. 检查 Android 17+ 的 `ACCESS_LOCAL_NETWORK`；未授权时抛出 `LocalNetworkPermission`，界面提供授权入口；
+2. 刷新相机网络状态；
+3. 没有 `192.168.42.x` 网络时抛出 `NetworkUnavailable`；
+4. 绑定进程到相机网络；
+5. 连接 7878 并完成 token 握手；
+6. 启动遥测轮询，再尽力刷新设置和遥测。
 
 连接失败、取消、断开、网络丢失时解绑。连接成功后，进程绑定让 Media3 RTSP 也走相机网络；命令/文件/诊断/下载/RTSP 还显式使用相机网络 SocketFactory。
 
@@ -56,15 +57,17 @@ Miuix 负责页面壳、主题、偏好项、下拉/对话框/底部弹层、导
 
 ## 导航与生命周期
 
-- 根导航使用 Miuix `NavDisplay` + 序列化路由 `Route`；三 Tab 内容使用 `HorizontalPager`；
-- Shell 的 Tab 选择与相册分段状态提升到 `MokacamApp`，以便 Live 页的“相册”按钮回到相机相册；
+- 根导航使用 Miuix `NavDisplay` + 序列化路由 `Route`；三 Tab 内容使用一个 `HorizontalPager`，并固定 `overscrollEffect = null`；
+- Shell 的 Tab 选择与相册分段状态提升到 `MokacamApp` 的 `ShellSelectionCoordinator`，底部导航和 Pager 共用同一份选择状态；三个同级页面采用直接切换，用户横滑仍保留原生 Pager 手势，以便 Live 页的“相册”按钮回到相机相册；
+- 页面统一使用 `Scaffold(containerColor = Transparent)`、全窗口 `surface` 背景和底部悬浮导航；各页面的滚动内容通过 `miuixPageScroll` 挂载 Miuix `ScrollBehavior`、弹性 overscroll 和列表端触感；
+- 可滚动列表/设置/详情页使用自适应大标题 `TopAppBar`，宽屏由 `LocalWindowInfo` 的容器尺寸固定为紧凑标题；相册页签放在顶栏 bottomContent，并使用 12dp 水平/底部留白；
 - 覆盖的 Nav 条目保持组合但生命周期降级，Live 页使用 `LifecycleResumeEffect` 只在真正可见时设置横屏、隐藏系统栏和锁屏常亮；
 - Live/Viewer 使用系统栏图标颜色或沉浸模式；离开时恢复；
 - 所有关键详情页使用 `Scaffold` 提供的弹层宿主，`OverlayDialog`/`OverlayBottomSheet` 均位于对应 Scaffold 内容内。
 
 ## 资源与测试
 
-- 字符串：`values/strings.xml`（英文）与 `values-zh-rCN/strings.xml`（简体中文），当前 387 个 key 一一对应；
+- 字符串：`values/strings.xml`（英文）与 `values-zh-rCN/strings.xml`（简体中文），当前 397 个 key 一一对应；
 - 法律文本：`assets/cameraLegalContent_en_cn.txt`、`cameraLegalContent_zh_cn.txt`，来自原始 APK；
 - 单测位于 `app/src/test/kotlin/.../data/camera` 与 `ui/live`，使用本地 `FakeCameraServer` 验证真实 TCP/JSON 交互；
 - CI 在 `.github/workflows/android.yml`，Android SDK 安装封装在 `.github/actions/setup-android`。

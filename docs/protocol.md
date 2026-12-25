@@ -1,6 +1,6 @@
 # AEE Mokacam 1.08 协议与实现说明
 
-本文记录 Mokacam Open 3.0.0 使用的相机协议。内容来自原始 APK（`versionName 1.08`、`versionCode 8`、targetSdk 21）的反编译结果和原始资源文件，不来自第三方重写实现。
+本文记录 Mokacam Open 3.0.2 使用的相机协议。内容来自原始 APK（`versionName 1.08`、`versionCode 8`、targetSdk 21）的反编译结果和原始资源文件，不来自第三方重写实现。3.0.0 是首次重写版本；3.0.1 补上 Android 17 本地网络权限，3.0.2 继续做 Miuix 界面与适配修正，协议行为沿用至今。
 
 原始 APK 文件名：`AEE Mokacam_1.08.apk`
 
@@ -21,12 +21,18 @@
 | HTTP 媒体服务 | `http://192.168.42.1/SD/moka/...` |
 | RTSP 直播 | `rtsp://192.168.42.1/live`，默认端口 554 |
 
-相机热点不提供互联网。原 APK 的 targetSdk 为 21，没有做 Android 网络绑定；在 modern Android 上，系统默认网络通常是蜂窝网络，直接连接 `192.168.42.1:7878` 会超时。3.0.0 的实现会：
+相机热点不提供互联网。现代 Android 还有两类拦截，都会让 TCP 连接表现为超时：
 
-1. 扫描 `ConnectivityManager` 活动网络和已知网络，找到带 `192.168.42.x` IPv4 地址的 Wi-Fi 网络；
-2. 用 `Network.socketFactory` 创建命令、文件和诊断 Socket；
-3. 连接相机期间调用 `bindProcessToNetwork`，让 Media3 RTSP 以及进程内其他 Socket 也使用相机网络；
-4. 断开、连接失败或切换网络时解除绑定。
+1. **网络路由**：系统默认网络可能是蜂窝网络，不绑定相机 Wi-Fi 时，发往 `192.168.42.1:7878` 的流量会走错接口。
+2. **本地网络权限**：Android 17（API 37）起，targetSdk 37+ 的应用访问局域网必须持有 `ACCESS_LOCAL_NETWORK` 运行时权限。未授权时，即使手机已经连上相机热点、Socket 也绑定了相机网络，系统仍会静默丢弃发往 `192.168.42.1` 的 TCP，表现为 7878/8787/554/80 全部约 3 秒超时。
+
+当前实现会：
+
+1. 在连接/诊断前校验 `ACCESS_LOCAL_NETWORK`；未授权时抛出 `LocalNetworkPermission` 并引导用户授权，诊断页也会先显示权限检查；
+2. 扫描 `ConnectivityManager` 活动网络和已知网络，找到带 `192.168.42.x` IPv4 地址的 Wi-Fi 网络；
+3. 用 `Network.socketFactory` 创建命令、文件和诊断 Socket；
+4. 连接相机期间调用 `bindProcessToNetwork`，让 Media3 RTSP 以及进程内其他 Socket 也使用相机网络；
+5. 断开、连接失败或切换网络时解除绑定。
 
 因此“命令端口能连、RTSP 却走蜂窝”或“文件下载走错网络”的问题在现代 Android 上应被避免。
 

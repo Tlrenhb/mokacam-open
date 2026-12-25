@@ -2,6 +2,7 @@ package com.aee.mokacam.ui.diagnostics
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -100,6 +101,8 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
 
     fun diagnosticText(): String = buildString {
         appendLine("Mokacam connection diagnostics")
+        appendLine("androidSdk=${Build.VERSION.SDK_INT}")
+        appendLine("androidRelease=${Build.VERSION.RELEASE}")
         appendLine("wifiEnabled=${wifi.wifiEnabled}")
         appendLine("wifiIp=${wifi.wifiIp}")
         appendLine("cameraSubnet=${wifi.cameraSubnet}")
