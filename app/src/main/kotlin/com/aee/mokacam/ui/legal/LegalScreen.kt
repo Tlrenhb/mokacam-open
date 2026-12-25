@@ -22,7 +22,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.aee.mokacam.R
 import com.aee.mokacam.ui.components.AdaptiveTopAppBar
+import com.aee.mokacam.ui.components.glassContentBackdrop
 import com.aee.mokacam.ui.components.miuixPageScroll
+import com.aee.mokacam.ui.components.rememberGlassBackdrop
 import com.aee.mokacam.ui.components.StateMessage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -31,6 +33,7 @@ import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.aee.mokacam.ui.components.miuixPageContentPadding
 
 @Composable
 fun LegalScreen(onBack: () -> Unit) {
@@ -43,6 +46,7 @@ fun LegalScreen(onBack: () -> Unit) {
     }
     val backLabel = stringResource(R.string.common_back)
     val scrollBehavior = MiuixScrollBehavior()
+    val pageBackdrop = rememberGlassBackdrop()
     var content by remember { mutableStateOf<String?>(null) }
     var failed by remember { mutableStateOf(false) }
     var reloadKey by remember { mutableIntStateOf(0) }
@@ -66,6 +70,7 @@ fun LegalScreen(onBack: () -> Unit) {
         topBar = {
             AdaptiveTopAppBar(
                 title = stringResource(R.string.legal_title),
+                backdrop = pageBackdrop,
                 onBack = onBack,
                 backContentDescription = backLabel,
                 scrollBehavior = scrollBehavior,
@@ -75,7 +80,7 @@ fun LegalScreen(onBack: () -> Unit) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .glassContentBackdrop(pageBackdrop),
         ) {
             when {
                 failed -> StateMessage(
@@ -94,7 +99,7 @@ fun LegalScreen(onBack: () -> Unit) {
                         .fillMaxSize()
                         .miuixPageScroll(scrollBehavior),
                     overscrollEffect = null,
-                    contentPadding = PaddingValues(bottom = 16.dp),
+                    contentPadding = miuixPageContentPadding(padding),
                 ) {
                     item {
                         SelectionContainer {

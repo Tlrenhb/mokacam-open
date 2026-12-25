@@ -34,7 +34,9 @@ import com.aee.mokacam.data.camera.CameraConnectionState
 import com.aee.mokacam.ui.LocalAppContainer
 import com.aee.mokacam.ui.components.AdaptiveTopAppBar
 import com.aee.mokacam.ui.components.StateMessage
+import com.aee.mokacam.ui.components.glassContentBackdrop
 import com.aee.mokacam.ui.components.miuixPageScroll
+import com.aee.mokacam.ui.components.rememberGlassBackdrop
 import com.aee.mokacam.ui.components.rememberCameraErrorResolver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -50,11 +52,13 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.io.File
 import java.io.IOException
+import com.aee.mokacam.ui.components.miuixPageContentPadding
 
 private data class FirmwareFile(val file: File, val name: String, val size: Long)
 
@@ -72,6 +76,7 @@ fun FirmwareScreen(onBack: () -> Unit) {
     val progressFlow = remember { MutableStateFlow(0f) }
     val progress by progressFlow.collectAsStateWithLifecycle()
     val scrollBehavior = MiuixScrollBehavior()
+    val pageBackdrop = rememberGlassBackdrop()
 
     var selected by remember { mutableStateOf<FirmwareFile?>(null) }
     var copying by remember { mutableStateOf(false) }
@@ -138,6 +143,7 @@ fun FirmwareScreen(onBack: () -> Unit) {
         topBar = {
             AdaptiveTopAppBar(
                 title = stringResource(R.string.firmware_title),
+                backdrop = pageBackdrop,
                 onBack = onBack,
                 backContentDescription = backLabel,
                 backEnabled = !uploading,
@@ -146,89 +152,23 @@ fun FirmwareScreen(onBack: () -> Unit) {
         },
         snackbarHost = { SnackbarHost(state = snackbarHostState) },
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-            if (!connected) {
-                StateMessage(
-                    title = notConnectedTitle,
-                    message = notConnectedHint,
-                    actionLabel = backLabel,
-                    onAction = onBack,
-                )
-            } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .miuixPageScroll(scrollBehavior),
-                    overscrollEffect = null,
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
-                ) {
-                    item {
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp)
-                                .padding(bottom = 12.dp),
-                            insideMargin = PaddingValues(16.dp),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.firmware_note),
-                                style = MiuixTheme.textStyles.body2,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            )
-                        }
-                    }
-                    item {
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp)
-                                .padding(bottom = 12.dp),
-                            insideMargin = PaddingValues(16.dp),
-                        ) {
-                            val firmware = selected
-                            Text(
-                                text = stringResource(R.string.firmware_file_label),
-                                style = MiuixTheme.textStyles.footnote1,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = when {
-                                    copying -> stringResource(R.string.firmware_preparing)
-                                    firmware != null -> firmware.name
-                                    else -> stringResource(R.string.firmware_no_file)
-                                },
-                                style = MiuixTheme.textStyles.body1,
-                            )
-                            if (firmware != null) {
-                                Spacer(Modifier.height(4.dp))
-                                Text(
-                                    text = Formatter.formatShortFileSize(context, firmware.size),
-                                    style = MiuixTheme.textStyles.footnote1,
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                )
-                            }
-                            Spacer(Modifier.height(12.dp))
-                            Button(
-                                onClick = { picker.launch(arrayOf("*/*")) },
-                                enabled = !copying && !uploading,
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(text = stringResource(R.string.firmware_pick))
-                            }
-                            Button(
-                                onClick = { confirmOpen = true },
-                                enabled = selected != null && connected && !copying && !uploading,
-                                colors = ButtonDefaults.buttonColorsPrimary(),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 10.dp),
-                            ) {
-                                Text(text = stringResource(R.string.firmware_start))
-                            }
-                        }
-                    }
-                    if (uploading) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Box(modifier = Modifier.fillMaxSize().glassContentBackdrop(pageBackdrop)) {
+                if (!connected) {
+                    StateMessage(
+                        title = notConnectedTitle,
+                        message = notConnectedHint,
+                        actionLabel = backLabel,
+                        onAction = onBack,
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .miuixPageScroll(scrollBehavior),
+                        overscrollEffect = null,
+                        contentPadding = miuixPageContentPadding(padding, topExtra = 8.dp),
+                    ) {
                         item {
                             Card(
                                 modifier = Modifier
@@ -238,58 +178,131 @@ fun FirmwareScreen(onBack: () -> Unit) {
                                 insideMargin = PaddingValues(16.dp),
                             ) {
                                 Text(
-                                    text = stringResource(
-                                        R.string.firmware_uploading,
-                                        (progress * 100).toInt(),
-                                    ),
+                                    text = stringResource(R.string.firmware_note),
                                     style = MiuixTheme.textStyles.body2,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                 )
-                                LinearProgressIndicator(
-                                    progress = { progress },
+                            }
+                        }
+                        item {
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp)
+                                    .padding(bottom = 12.dp),
+                                insideMargin = PaddingValues(16.dp),
+                            ) {
+                                val firmware = selected
+                                Text(
+                                    text = stringResource(R.string.firmware_file_label),
+                                    style = MiuixTheme.textStyles.footnote1,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = when {
+                                        copying -> stringResource(R.string.firmware_preparing)
+                                        firmware != null -> firmware.name
+                                        else -> stringResource(R.string.firmware_no_file)
+                                    },
+                                    style = MiuixTheme.textStyles.body1,
+                                )
+                                if (firmware != null) {
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(
+                                        text = Formatter.formatShortFileSize(context, firmware.size),
+                                        style = MiuixTheme.textStyles.footnote1,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    )
+                                }
+                                Spacer(Modifier.height(12.dp))
+                                Button(
+                                    onClick = { picker.launch(arrayOf("*/*")) },
+                                    enabled = !copying && !uploading,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(text = stringResource(R.string.firmware_pick))
+                                }
+                                Button(
+                                    onClick = { confirmOpen = true },
+                                    enabled = selected != null && connected && !copying && !uploading,
+                                    colors = ButtonDefaults.buttonColorsPrimary(),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(top = 10.dp),
-                                )
-                                if (progress >= 1f) {
+                                ) {
+                                    Text(text = stringResource(R.string.firmware_start))
+                                }
+                            }
+                        }
+                        if (uploading) {
+                            item {
+                                Card(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp)
+                                        .padding(bottom = 12.dp),
+                                    insideMargin = PaddingValues(16.dp),
+                                ) {
                                     Text(
-                                        text = stringResource(R.string.firmware_waiting_restart),
-                                        style = MiuixTheme.textStyles.footnote1,
-                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                        modifier = Modifier.padding(top = 8.dp),
+                                        text = stringResource(
+                                            R.string.firmware_uploading,
+                                            (progress * 100).toInt(),
+                                        ),
+                                        style = MiuixTheme.textStyles.body2,
                                     )
+                                    LinearProgressIndicator(
+                                        progress = { progress },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(top = 10.dp),
+                                    )
+                                    if (progress >= 1f) {
+                                        Text(
+                                            text = stringResource(R.string.firmware_waiting_restart),
+                                            style = MiuixTheme.textStyles.footnote1,
+                                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                            modifier = Modifier.padding(top = 8.dp),
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
+
             }
 
-            OverlayDialog(
+            GlassDialog(
                 show = confirmOpen,
+                backdrop = pageBackdrop,
                 title = stringResource(R.string.firmware_confirm_title),
                 summary = stringResource(R.string.firmware_confirm_message),
                 onDismissRequest = { confirmOpen = false },
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    TextButton(
-                        text = cancelLabel,
+                    GlassDialogButton(
                         onClick = { confirmOpen = false },
                         modifier = Modifier.weight(1f),
-                    )
-                    TextButton(
-                        text = confirmLabel,
+                    ) {
+                        Text(text = cancelLabel, style = MiuixTheme.textStyles.button)
+                    }
+                    GlassDialogButton(
                         onClick = ::startUpload,
-                        colors = ButtonDefaults.textButtonColorsPrimary(),
                         modifier = Modifier.weight(1f),
-                    )
+                        role = GlassDialogButtonRole.Primary,
+                    ) {
+                        Text(text = confirmLabel, style = MiuixTheme.textStyles.button)
+                    }
                 }
             }
 
-            OverlayDialog(
+            GlassDialog(
                 show = finished,
+                backdrop = pageBackdrop,
                 title = stringResource(R.string.firmware_done_title),
                 summary = stringResource(R.string.firmware_done_message),
                 onDismissRequest = {
@@ -297,15 +310,16 @@ fun FirmwareScreen(onBack: () -> Unit) {
                     onBack()
                 },
             ) {
-                TextButton(
-                    text = okLabel,
+                GlassDialogButton(
                     onClick = {
                         finished = false
                         onBack()
                     },
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
                     modifier = Modifier.fillMaxWidth(),
-                )
+                    role = GlassDialogButtonRole.Primary,
+                ) {
+                    Text(text = okLabel, style = MiuixTheme.textStyles.button)
+                }
             }
         }
     }

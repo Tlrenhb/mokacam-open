@@ -33,15 +33,15 @@ import com.aee.mokacam.data.camera.SettingSpec
 import com.aee.mokacam.ui.LocalAppContainer
 import com.aee.mokacam.ui.components.AdaptiveTopAppBar
 import com.aee.mokacam.ui.components.StateMessage
+import com.aee.mokacam.ui.components.glassContentBackdrop
 import com.aee.mokacam.ui.components.miuixPageScroll
+import com.aee.mokacam.ui.components.rememberGlassBackdrop
 import com.aee.mokacam.ui.components.rememberCameraErrorResolver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -50,12 +50,12 @@ import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Back
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.aee.mokacam.ui.components.miuixPageContentPadding
 
 private enum class MaintenanceAction { FormatSd, FactoryReset }
 
@@ -98,6 +98,7 @@ fun CameraSettingsScreen(
     val scope = rememberCoroutineScope()
     val errorResolver = rememberCameraErrorResolver()
     val scrollBehavior = MiuixScrollBehavior()
+    val pageBackdrop = rememberGlassBackdrop()
 
     var specs by remember { mutableStateOf<Map<String, SettingSpec>>(emptyMap()) }
     var loading by remember { mutableStateOf(false) }
@@ -261,6 +262,7 @@ fun CameraSettingsScreen(
         topBar = {
             AdaptiveTopAppBar(
                 title = stringResource(R.string.camera_settings_title),
+                backdrop = pageBackdrop,
                 onBack = onBack,
                 backContentDescription = backLabel,
                 backEnabled = !operationBusy && !syncing && savingKey == null,
@@ -269,155 +271,159 @@ fun CameraSettingsScreen(
         },
         snackbarHost = { SnackbarHost(state = snackbarHostState) },
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-            if (!connected) {
-                StateMessage(
-                    title = notConnectedTitle,
-                    message = notConnectedHint,
-                    actionLabel = backLabel,
-                    onAction = onBack,
-                )
-            } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .miuixPageScroll(scrollBehavior),
-                    overscrollEffect = null,
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
-                ) {
-                    when {
-                        loading -> item { NoticeCard(message = loadingMessage, showProgress = true) }
-                        loadFailed -> item {
-                            NoticeCard(
-                                message = loadFailedMessage,
-                                actionLabel = retryLabel,
-                                onAction = { reloadKey++ },
-                            )
+        Box(modifier = Modifier.fillMaxSize()) {
+            Box(modifier = Modifier.fillMaxSize().glassContentBackdrop(pageBackdrop)) {
+                if (!connected) {
+                    StateMessage(
+                        title = notConnectedTitle,
+                        message = notConnectedHint,
+                        actionLabel = backLabel,
+                        onAction = onBack,
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .miuixPageScroll(scrollBehavior),
+                        overscrollEffect = null,
+                        contentPadding = miuixPageContentPadding(padding, topExtra = 8.dp),
+                    ) {
+                        when {
+                            loading -> item { NoticeCard(message = loadingMessage, showProgress = true) }
+                            loadFailed -> item {
+                                NoticeCard(
+                                    message = loadFailedMessage,
+                                    actionLabel = retryLabel,
+                                    onAction = { reloadKey++ },
+                                )
+                            }
+                            failedRequired -> item {
+                                NoticeCard(
+                                    message = partialFailedMessage,
+                                    actionLabel = retryLabel,
+                                    onAction = { reloadKey++ },
+                                )
+                            }
                         }
-                        failedRequired -> item {
-                            NoticeCard(
-                                message = partialFailedMessage,
-                                actionLabel = retryLabel,
-                                onAction = { reloadKey++ },
-                            )
+                        item { ModeSummaryCard(mode = mode) }
+                        if (mode == CameraMode.Video && videoRows.isNotEmpty()) {
+                            item { SmallTitle(text = stringResource(R.string.camera_settings_section_video)) }
+                            item {
+                                SettingsCard(
+                                    rows = videoRows,
+                                    savingKey = savingKey,
+                                    savingMessage = savingMessage,
+                                    notSettableMessage = notSettableMessage,
+                                    unknownCurrentMessage = unknownCurrentMessage,
+                                    onSelect = ::applySetting,
+                                )
+                            }
                         }
-                    }
-                    item { ModeSummaryCard(mode = mode) }
-                    if (mode == CameraMode.Video && videoRows.isNotEmpty()) {
-                        item { SmallTitle(text = stringResource(R.string.camera_settings_section_video)) }
+                        if (mode == CameraMode.Photo && photoRows.isNotEmpty()) {
+                            item { SmallTitle(text = stringResource(R.string.camera_settings_section_photo)) }
+                            item {
+                                SettingsCard(
+                                    rows = photoRows,
+                                    savingKey = savingKey,
+                                    savingMessage = savingMessage,
+                                    notSettableMessage = notSettableMessage,
+                                    unknownCurrentMessage = unknownCurrentMessage,
+                                    onSelect = ::applySetting,
+                                )
+                            }
+                        }
+                        if (generalRows.isNotEmpty()) {
+                            item { SmallTitle(text = stringResource(R.string.camera_settings_section_general)) }
+                            item {
+                                SettingsCard(
+                                    rows = generalRows,
+                                    savingKey = savingKey,
+                                    savingMessage = savingMessage,
+                                    notSettableMessage = notSettableMessage,
+                                    unknownCurrentMessage = unknownCurrentMessage,
+                                    onSelect = ::applySetting,
+                                )
+                            }
+                        }
+                        item { SmallTitle(text = stringResource(R.string.camera_settings_section_maintenance)) }
                         item {
-                            SettingsCard(
-                                rows = videoRows,
-                                savingKey = savingKey,
-                                savingMessage = savingMessage,
-                                notSettableMessage = notSettableMessage,
-                                unknownCurrentMessage = unknownCurrentMessage,
-                                onSelect = ::applySetting,
-                            )
-                        }
-                    }
-                    if (mode == CameraMode.Photo && photoRows.isNotEmpty()) {
-                        item { SmallTitle(text = stringResource(R.string.camera_settings_section_photo)) }
-                        item {
-                            SettingsCard(
-                                rows = photoRows,
-                                savingKey = savingKey,
-                                savingMessage = savingMessage,
-                                notSettableMessage = notSettableMessage,
-                                unknownCurrentMessage = unknownCurrentMessage,
-                                onSelect = ::applySetting,
-                            )
-                        }
-                    }
-                    if (generalRows.isNotEmpty()) {
-                        item { SmallTitle(text = stringResource(R.string.camera_settings_section_general)) }
-                        item {
-                            SettingsCard(
-                                rows = generalRows,
-                                savingKey = savingKey,
-                                savingMessage = savingMessage,
-                                notSettableMessage = notSettableMessage,
-                                unknownCurrentMessage = unknownCurrentMessage,
-                                onSelect = ::applySetting,
-                            )
-                        }
-                    }
-                    item { SmallTitle(text = stringResource(R.string.camera_settings_section_maintenance)) }
-                    item {
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp)
-                                .padding(bottom = 12.dp),
-                        ) {
-                            ArrowPreference(
-                                title = stringResource(R.string.camera_settings_sync_time),
-                                summary = settings[Keys.CAMERA_CLOCK]
-                                    ?.takeIf { it.isNotBlank() }
-                                    ?: stringResource(R.string.camera_settings_sync_time_summary),
-                                enabled = !syncing && !operationBusy,
-                                onClick = ::syncTime,
-                            )
-                            ArrowPreference(
-                                title = stringResource(R.string.camera_settings_format_sd),
-                                summary = stringResource(R.string.camera_settings_format_sd_summary),
-                                enabled = !operationBusy,
-                                onClick = { pendingAction = MaintenanceAction.FormatSd },
-                            )
-                            ArrowPreference(
-                                title = stringResource(R.string.camera_settings_factory_reset),
-                                summary = stringResource(R.string.camera_settings_factory_reset_summary),
-                                enabled = !operationBusy,
-                                onClick = { pendingAction = MaintenanceAction.FactoryReset },
-                            )
-                            ArrowPreference(
-                                title = stringResource(R.string.camera_settings_wifi),
-                                summary = stringResource(R.string.camera_settings_wifi_summary),
-                                enabled = !operationBusy,
-                                onClick = onOpenWifi,
-                            )
-                            ArrowPreference(
-                                title = stringResource(R.string.camera_settings_firmware),
-                                summary = stringResource(R.string.camera_settings_firmware_summary),
-                                enabled = !operationBusy,
-                                onClick = onOpenFirmware,
-                            )
-                        }
-                    }
-                    item { SmallTitle(text = stringResource(R.string.camera_settings_section_device)) }
-                    item {
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp)
-                                .padding(bottom = 12.dp),
-                            insideMargin = PaddingValues(16.dp),
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp)
+                                    .padding(bottom = 12.dp),
                             ) {
-                                Text(
-                                    text = stringResource(R.string.camera_settings_device_version),
-                                    style = MiuixTheme.textStyles.body1,
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                )
-                                Spacer(Modifier.weight(1f))
-                                Text(
-                                    text = settings[Keys.SW_VERSION]
+                                ArrowPreference(
+                                    title = stringResource(R.string.camera_settings_sync_time),
+                                    summary = settings[Keys.CAMERA_CLOCK]
                                         ?.takeIf { it.isNotBlank() }
-                                        ?: stringResource(R.string.camera_settings_device_version_unknown),
-                                    style = MiuixTheme.textStyles.body1,
+                                        ?: stringResource(R.string.camera_settings_sync_time_summary),
+                                    enabled = !syncing && !operationBusy,
+                                    onClick = ::syncTime,
                                 )
+                                ArrowPreference(
+                                    title = stringResource(R.string.camera_settings_format_sd),
+                                    summary = stringResource(R.string.camera_settings_format_sd_summary),
+                                    enabled = !operationBusy,
+                                    onClick = { pendingAction = MaintenanceAction.FormatSd },
+                                )
+                                ArrowPreference(
+                                    title = stringResource(R.string.camera_settings_factory_reset),
+                                    summary = stringResource(R.string.camera_settings_factory_reset_summary),
+                                    enabled = !operationBusy,
+                                    onClick = { pendingAction = MaintenanceAction.FactoryReset },
+                                )
+                                ArrowPreference(
+                                    title = stringResource(R.string.camera_settings_wifi),
+                                    summary = stringResource(R.string.camera_settings_wifi_summary),
+                                    enabled = !operationBusy,
+                                    onClick = onOpenWifi,
+                                )
+                                ArrowPreference(
+                                    title = stringResource(R.string.camera_settings_firmware),
+                                    summary = stringResource(R.string.camera_settings_firmware_summary),
+                                    enabled = !operationBusy,
+                                    onClick = onOpenFirmware,
+                                )
+                            }
+                        }
+                        item { SmallTitle(text = stringResource(R.string.camera_settings_section_device)) }
+                        item {
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp)
+                                    .padding(bottom = 12.dp),
+                                insideMargin = PaddingValues(16.dp),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.camera_settings_device_version),
+                                        style = MiuixTheme.textStyles.body1,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    )
+                                    Spacer(Modifier.weight(1f))
+                                    Text(
+                                        text = settings[Keys.SW_VERSION]
+                                            ?.takeIf { it.isNotBlank() }
+                                            ?: stringResource(R.string.camera_settings_device_version_unknown),
+                                        style = MiuixTheme.textStyles.body1,
+                                    )
+                                }
                             }
                         }
                     }
                 }
+
             }
 
             val action = pendingAction
-            OverlayDialog(
+            GlassDialog(
                 show = action != null,
+                backdrop = pageBackdrop,
                 title = when (action) {
                     MaintenanceAction.FormatSd -> stringResource(R.string.camera_settings_format_title)
                     MaintenanceAction.FactoryReset -> stringResource(R.string.camera_settings_reset_title)
@@ -432,29 +438,32 @@ fun CameraSettingsScreen(
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    TextButton(
-                        text = cancelLabel,
+                    GlassDialogButton(
                         onClick = { pendingAction = null },
                         modifier = Modifier.weight(1f),
-                    )
-                    TextButton(
-                        text = confirmLabel,
+                    ) {
+                        Text(text = cancelLabel, style = MiuixTheme.textStyles.button)
+                    }
+                    GlassDialogButton(
                         onClick = {
                             val current = pendingAction
                             pendingAction = null
                             if (current != null) runMaintenance(current)
                         },
-                        colors = ButtonDefaults.textButtonColorsPrimary(),
                         modifier = Modifier.weight(1f),
-                    )
+                        role = GlassDialogButtonRole.Destructive,
+                    ) {
+                        Text(text = confirmLabel, style = MiuixTheme.textStyles.button)
+                    }
                 }
             }
 
             val done = completedAction
-            OverlayDialog(
+            GlassDialog(
                 show = done != null,
+                backdrop = pageBackdrop,
                 title = when (done) {
                     MaintenanceAction.FormatSd -> formatSuccessTitle
                     MaintenanceAction.FactoryReset -> resetSuccessTitle
@@ -470,15 +479,16 @@ fun CameraSettingsScreen(
                     onBack()
                 },
             ) {
-                TextButton(
-                    text = okLabel,
+                GlassDialogButton(
                     onClick = {
                         completedAction = null
                         onBack()
                     },
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
                     modifier = Modifier.fillMaxWidth(),
-                )
+                    role = GlassDialogButtonRole.Primary,
+                ) {
+                    Text(text = okLabel, style = MiuixTheme.textStyles.button)
+                }
             }
         }
     }

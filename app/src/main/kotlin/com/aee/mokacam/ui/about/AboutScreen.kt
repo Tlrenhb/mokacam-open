@@ -24,7 +24,9 @@ import androidx.compose.ui.unit.dp
 import com.aee.mokacam.BuildConfig
 import com.aee.mokacam.R
 import com.aee.mokacam.ui.components.AdaptiveTopAppBar
+import com.aee.mokacam.ui.components.glassContentBackdrop
 import com.aee.mokacam.ui.components.miuixPageScroll
+import com.aee.mokacam.ui.components.rememberGlassBackdrop
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
@@ -36,6 +38,7 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Camera1
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.aee.mokacam.ui.components.miuixPageContentPadding
 
 private const val GITHUB_URL = "https://github.com/Tlrenhb/mokacam-open"
 private const val RELEASES_URL = "https://github.com/Tlrenhb/mokacam-open/releases"
@@ -49,10 +52,12 @@ fun AboutScreen(onBack: () -> Unit) {
     val uriHandler = LocalUriHandler.current
     val backLabel = stringResource(R.string.common_back)
     val scrollBehavior = MiuixScrollBehavior()
+    val pageBackdrop = rememberGlassBackdrop()
     Scaffold(
         topBar = {
             AdaptiveTopAppBar(
                 title = stringResource(R.string.about_title),
+                backdrop = pageBackdrop,
                 onBack = onBack,
                 backContentDescription = backLabel,
                 scrollBehavior = scrollBehavior,
@@ -62,10 +67,10 @@ fun AboutScreen(onBack: () -> Unit) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .miuixPageScroll(scrollBehavior),
+                .miuixPageScroll(scrollBehavior)
+                .glassContentBackdrop(pageBackdrop),
             overscrollEffect = null,
-            contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
+            contentPadding = miuixPageContentPadding(padding, topExtra = 8.dp),
         ) {
             item {
                 Card(

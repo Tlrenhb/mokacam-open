@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aee.mokacam.R
@@ -41,7 +41,9 @@ import com.aee.mokacam.ui.LocalAppContainer
 import com.aee.mokacam.ui.components.CameraIllustration
 import com.aee.mokacam.ui.components.AdaptiveTopAppBar
 import com.aee.mokacam.ui.components.cameraErrorText
+import com.aee.mokacam.ui.components.glassContentBackdrop
 import com.aee.mokacam.ui.components.miuixPageScroll
+import com.aee.mokacam.ui.components.rememberGlassBackdrop
 import com.aee.mokacam.ui.permission.LocalLocalNetworkPermission
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -69,9 +71,12 @@ import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
+import com.aee.mokacam.ui.components.miuixPageContentPadding
+import com.aee.mokacam.ui.components.miuixPageHorizontalInsets
 
 @Composable
 fun HomeScreen(
+    bottomPadding: Dp,
     onOpenLive: () -> Unit,
     onOpenCameraSettings: () -> Unit,
     onOpenCameraLibrary: () -> Unit,
@@ -88,6 +93,7 @@ fun HomeScreen(
     val activeDownloads by container.downloads.activeCount.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val scrollBehavior = MiuixScrollBehavior()
+    val pageBackdrop = rememberGlassBackdrop()
     val localNetworkPermission = LocalLocalNetworkPermission.current
     var connecting by remember { mutableStateOf(false) }
 
@@ -106,11 +112,12 @@ fun HomeScreen(
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MiuixTheme.colorScheme.surface,
-        contentWindowInsets = WindowInsets(0),
+        contentWindowInsets = miuixPageHorizontalInsets(),
         topBar = {
             AdaptiveTopAppBar(
                 title = stringResource(R.string.app_name),
                 subtitle = stringResource(R.string.home_subtitle),
+                backdrop = pageBackdrop,
                 scrollBehavior = scrollBehavior,
             )
         },
@@ -119,12 +126,10 @@ fun HomeScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .miuixPageScroll(scrollBehavior),
+                .miuixPageScroll(scrollBehavior)
+                .glassContentBackdrop(pageBackdrop),
             overscrollEffect = null,
-            contentPadding = PaddingValues(
-                top = innerPadding.calculateTopPadding(),
-                bottom = 16.dp,
-            ),
+            contentPadding = miuixPageContentPadding(innerPadding, shellBottomPadding = bottomPadding),
         ) {
             item {
                 HomeHeroCard(

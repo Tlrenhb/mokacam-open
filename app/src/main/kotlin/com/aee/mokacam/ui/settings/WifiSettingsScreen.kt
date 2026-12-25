@@ -30,7 +30,9 @@ import com.aee.mokacam.ui.LocalAppContainer
 import com.aee.mokacam.ui.components.AdaptiveTopAppBar
 import com.aee.mokacam.ui.components.MiuixSecureTextField
 import com.aee.mokacam.ui.components.StateMessage
+import com.aee.mokacam.ui.components.glassContentBackdrop
 import com.aee.mokacam.ui.components.miuixPageScroll
+import com.aee.mokacam.ui.components.rememberGlassBackdrop
 import com.aee.mokacam.ui.components.rememberCameraErrorResolver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -43,11 +45,13 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.aee.mokacam.ui.components.miuixPageContentPadding
 
 @Composable
 fun WifiSettingsScreen(onBack: () -> Unit) {
@@ -75,6 +79,7 @@ fun WifiSettingsScreen(onBack: () -> Unit) {
     val notConnectedHint = stringResource(R.string.camera_wifi_not_connected_hint)
     val backLabel = stringResource(R.string.common_back)
     val scrollBehavior = MiuixScrollBehavior()
+    val pageBackdrop = rememberGlassBackdrop()
 
     fun saveSsid() {
         ssidError = null
@@ -143,6 +148,7 @@ fun WifiSettingsScreen(onBack: () -> Unit) {
         topBar = {
             AdaptiveTopAppBar(
                 title = stringResource(R.string.camera_wifi_title),
+                backdrop = pageBackdrop,
                 onBack = onBack,
                 backContentDescription = backLabel,
                 backEnabled = !saving,
@@ -151,132 +157,136 @@ fun WifiSettingsScreen(onBack: () -> Unit) {
         },
         snackbarHost = { SnackbarHost(state = snackbarHostState) },
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding).imePadding()) {
-            if (!connected) {
-                StateMessage(
-                    title = notConnectedTitle,
-                    message = notConnectedHint,
-                    actionLabel = backLabel,
-                    onAction = onBack,
-                )
-            } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .miuixPageScroll(scrollBehavior),
-                    overscrollEffect = null,
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
-                ) {
-                    item {
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp)
-                                .padding(bottom = 12.dp),
-                            insideMargin = PaddingValues(16.dp),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.camera_wifi_note),
-                                style = MiuixTheme.textStyles.body2,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            )
-                        }
-                    }
-                    item { SmallTitle(text = stringResource(R.string.camera_wifi_section_ssid)) }
-                    item {
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp)
-                                .padding(bottom = 12.dp),
-                            insideMargin = PaddingValues(16.dp),
-                        ) {
-                            TextField(
-                                state = ssidState,
-                                modifier = Modifier.fillMaxWidth(),
-                                label = stringResource(R.string.camera_wifi_ssid_label),
-                                useLabelAsPlaceholder = true,
-                                enabled = connected && !saving,
-                                lineLimits = TextFieldLineLimits.SingleLine,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
-                                colors = TextFieldDefaults.textFieldColors(
-                                    labelColor = if (ssidError != null) {
-                                        MiuixTheme.colorScheme.error
-                                    } else {
-                                        MiuixTheme.colorScheme.onSecondaryContainer
-                                    },
-                                ),
-                            )
-                            if (ssidError != null) {
+        Box(modifier = Modifier.fillMaxSize().imePadding()) {
+            Box(modifier = Modifier.fillMaxSize().glassContentBackdrop(pageBackdrop)) {
+                if (!connected) {
+                    StateMessage(
+                        title = notConnectedTitle,
+                        message = notConnectedHint,
+                        actionLabel = backLabel,
+                        onAction = onBack,
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .miuixPageScroll(scrollBehavior),
+                        overscrollEffect = null,
+                        contentPadding = miuixPageContentPadding(padding, topExtra = 8.dp),
+                    ) {
+                        item {
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp)
+                                    .padding(bottom = 12.dp),
+                                insideMargin = PaddingValues(16.dp),
+                            ) {
                                 Text(
-                                    text = ssidError.orEmpty(),
+                                    text = stringResource(R.string.camera_wifi_note),
                                     style = MiuixTheme.textStyles.body2,
-                                    color = MiuixTheme.colorScheme.error,
-                                    modifier = Modifier.padding(start = 16.dp, top = 4.dp),
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                 )
                             }
-                            Button(
-                                onClick = ::saveSsid,
-                                enabled = connected && !saving,
-                                colors = ButtonDefaults.buttonColorsPrimary(),
+                        }
+                        item { SmallTitle(text = stringResource(R.string.camera_wifi_section_ssid)) }
+                        item {
+                            Card(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(top = 12.dp),
+                                    .padding(horizontal = 12.dp)
+                                    .padding(bottom = 12.dp),
+                                insideMargin = PaddingValues(16.dp),
                             ) {
-                                Text(text = stringResource(R.string.camera_wifi_save_ssid))
+                                TextField(
+                                    state = ssidState,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    label = stringResource(R.string.camera_wifi_ssid_label),
+                                    useLabelAsPlaceholder = true,
+                                    enabled = connected && !saving,
+                                    lineLimits = TextFieldLineLimits.SingleLine,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
+                                    colors = TextFieldDefaults.textFieldColors(
+                                        labelColor = if (ssidError != null) {
+                                            MiuixTheme.colorScheme.error
+                                        } else {
+                                            MiuixTheme.colorScheme.onSecondaryContainer
+                                        },
+                                    ),
+                                )
+                                if (ssidError != null) {
+                                    Text(
+                                        text = ssidError.orEmpty(),
+                                        style = MiuixTheme.textStyles.body2,
+                                        color = MiuixTheme.colorScheme.error,
+                                        modifier = Modifier.padding(start = 16.dp, top = 4.dp),
+                                    )
+                                }
+                                Button(
+                                    onClick = ::saveSsid,
+                                    enabled = connected && !saving,
+                                    colors = ButtonDefaults.buttonColorsPrimary(),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 12.dp),
+                                ) {
+                                    Text(text = stringResource(R.string.camera_wifi_save_ssid))
+                                }
                             }
                         }
-                    }
-                    item { SmallTitle(text = stringResource(R.string.camera_wifi_section_password)) }
-                    item {
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp)
-                                .padding(bottom = 12.dp),
-                            insideMargin = PaddingValues(16.dp),
-                        ) {
-                            MiuixSecureTextField(
-                                state = passwordState,
-                                modifier = Modifier.fillMaxWidth(),
-                                label = stringResource(R.string.camera_wifi_password_label),
-                                enabled = connected && !saving,
-                                isError = passwordError != null,
-                            )
-                            MiuixSecureTextField(
-                                state = confirmState,
+                        item { SmallTitle(text = stringResource(R.string.camera_wifi_section_password)) }
+                        item {
+                            Card(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(top = 12.dp),
-                                label = stringResource(R.string.camera_wifi_confirm_label),
-                                enabled = connected && !saving,
-                                isError = passwordError != null,
-                            )
-                            if (passwordError != null) {
-                                Text(
-                                    text = passwordError.orEmpty(),
-                                    style = MiuixTheme.textStyles.body2,
-                                    color = MiuixTheme.colorScheme.error,
-                                    modifier = Modifier.padding(start = 16.dp, top = 4.dp),
-                                )
-                            }
-                            Button(
-                                onClick = ::savePassword,
-                                enabled = connected && !saving,
-                                colors = ButtonDefaults.buttonColorsPrimary(),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 12.dp),
+                                    .padding(horizontal = 12.dp)
+                                    .padding(bottom = 12.dp),
+                                insideMargin = PaddingValues(16.dp),
                             ) {
-                                Text(text = stringResource(R.string.camera_wifi_save_password))
+                                MiuixSecureTextField(
+                                    state = passwordState,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    label = stringResource(R.string.camera_wifi_password_label),
+                                    enabled = connected && !saving,
+                                    isError = passwordError != null,
+                                )
+                                MiuixSecureTextField(
+                                    state = confirmState,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 12.dp),
+                                    label = stringResource(R.string.camera_wifi_confirm_label),
+                                    enabled = connected && !saving,
+                                    isError = passwordError != null,
+                                )
+                                if (passwordError != null) {
+                                    Text(
+                                        text = passwordError.orEmpty(),
+                                        style = MiuixTheme.textStyles.body2,
+                                        color = MiuixTheme.colorScheme.error,
+                                        modifier = Modifier.padding(start = 16.dp, top = 4.dp),
+                                    )
+                                }
+                                Button(
+                                    onClick = ::savePassword,
+                                    enabled = connected && !saving,
+                                    colors = ButtonDefaults.buttonColorsPrimary(),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 12.dp),
+                                ) {
+                                    Text(text = stringResource(R.string.camera_wifi_save_password))
+                                }
                             }
                         }
                     }
                 }
+
             }
 
-            OverlayDialog(
+            GlassDialog(
                 show = restarting,
+                backdrop = pageBackdrop,
                 title = stringResource(R.string.camera_wifi_restart_title),
                 summary = stringResource(R.string.camera_wifi_restart_message),
                 onDismissRequest = {
@@ -284,15 +294,16 @@ fun WifiSettingsScreen(onBack: () -> Unit) {
                     onBack()
                 },
             ) {
-                TextButton(
-                    text = stringResource(R.string.common_ok),
+                GlassDialogButton(
                     onClick = {
                         restarting = false
                         onBack()
                     },
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
                     modifier = Modifier.fillMaxWidth(),
-                )
+                    role = GlassDialogButtonRole.Primary,
+                ) {
+                    Text(text = stringResource(R.string.common_ok), style = MiuixTheme.textStyles.button)
+                }
             }
         }
     }

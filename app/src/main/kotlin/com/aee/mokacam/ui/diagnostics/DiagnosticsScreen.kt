@@ -41,16 +41,17 @@ import com.aee.mokacam.data.network.DiagnosticCheck
 import com.aee.mokacam.data.network.DiagnosticId
 import com.aee.mokacam.ui.LocalAppContainer
 import com.aee.mokacam.ui.components.AdaptiveTopAppBar
+import com.aee.mokacam.ui.components.MiuixTopBarIconButton
 import com.aee.mokacam.ui.components.cameraErrorText
+import com.aee.mokacam.ui.components.glassContentBackdrop
 import com.aee.mokacam.ui.components.miuixPageScroll
+import com.aee.mokacam.ui.components.rememberGlassBackdrop
 import com.aee.mokacam.ui.permission.LocalLocalNetworkPermission
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -61,8 +62,8 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.aee.mokacam.ui.components.miuixPageContentPadding
 
 @Composable
 fun DiagnosticsScreen(onBack: () -> Unit) {
@@ -84,6 +85,7 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
     val refreshLabel = stringResource(R.string.diagnostics_refresh)
     val connectedHint = stringResource(R.string.diagnostics_handshake_skipped)
     val scrollBehavior = MiuixScrollBehavior()
+    val pageBackdrop = rememberGlassBackdrop()
 
     LaunchedEffect(reloadKey, connected, localNetworkPermission.granted) {
         running = true
@@ -126,19 +128,17 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
         topBar = {
             AdaptiveTopAppBar(
                 title = stringResource(R.string.diagnostics_title),
+                backdrop = pageBackdrop,
                 onBack = onBack,
                 backContentDescription = backLabel,
                 scrollBehavior = scrollBehavior,
                 actions = {
-                    IconButton(
+                    MiuixTopBarIconButton(
                         onClick = { reloadKey++ },
+                        symbol = MiuixIcons.Symbol.Refresh,
+                        contentDescription = refreshLabel,
                         enabled = !running,
-                    ) {
-                        Icon(
-                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Refresh),
-                            contentDescription = refreshLabel,
-                        )
-                    }
+                    )
                 },
             )
         },
@@ -147,10 +147,10 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .miuixPageScroll(scrollBehavior),
+                .miuixPageScroll(scrollBehavior)
+                .glassContentBackdrop(pageBackdrop),
             overscrollEffect = null,
-            contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
+            contentPadding = miuixPageContentPadding(padding, topExtra = 8.dp),
         ) {
             if (permissionMissing) {
                 item { SmallTitle(text = stringResource(R.string.permission_local_network_title)) }

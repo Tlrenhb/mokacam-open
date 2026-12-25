@@ -27,7 +27,9 @@ import androidx.compose.ui.unit.dp
 import com.aee.mokacam.BuildConfig
 import com.aee.mokacam.R
 import com.aee.mokacam.ui.components.AdaptiveTopAppBar
+import com.aee.mokacam.ui.components.glassContentBackdrop
 import com.aee.mokacam.ui.components.miuixPageScroll
+import com.aee.mokacam.ui.components.rememberGlassBackdrop
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -43,6 +45,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.io.File
+import com.aee.mokacam.ui.components.miuixPageContentPadding
 
 private const val PROJECT_URL = "https://github.com/Tlrenhb/mokacam-open"
 private const val RELEASES_URL = "https://github.com/Tlrenhb/mokacam-open/releases"
@@ -60,6 +63,7 @@ fun AppSettingsScreen(
     var cacheSize by remember { mutableStateOf<Long?>(null) }
     var clearing by remember { mutableStateOf(false) }
     val scrollBehavior = MiuixScrollBehavior()
+    val pageBackdrop = rememberGlassBackdrop()
 
     val clearedText = stringResource(R.string.app_settings_cache_cleared)
     val clearFailedText = stringResource(R.string.app_settings_cache_clear_failed)
@@ -95,6 +99,7 @@ fun AppSettingsScreen(
         topBar = {
             AdaptiveTopAppBar(
                 title = stringResource(R.string.app_settings_title),
+                backdrop = pageBackdrop,
                 onBack = onBack,
                 backContentDescription = backLabel,
                 scrollBehavior = scrollBehavior,
@@ -105,10 +110,10 @@ fun AppSettingsScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .miuixPageScroll(scrollBehavior),
+                .miuixPageScroll(scrollBehavior)
+                .glassContentBackdrop(pageBackdrop),
             overscrollEffect = null,
-            contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
+            contentPadding = miuixPageContentPadding(padding, topExtra = 8.dp),
         ) {
             item {
                 Card(

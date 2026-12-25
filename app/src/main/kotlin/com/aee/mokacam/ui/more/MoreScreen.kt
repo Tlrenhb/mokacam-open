@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -20,13 +19,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aee.mokacam.BuildConfig
 import com.aee.mokacam.R
 import com.aee.mokacam.ui.LocalAppContainer
 import com.aee.mokacam.ui.components.AdaptiveTopAppBar
+import com.aee.mokacam.ui.components.glassContentBackdrop
 import com.aee.mokacam.ui.components.miuixPageScroll
+import com.aee.mokacam.ui.components.rememberGlassBackdrop
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -45,9 +47,12 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.aee.mokacam.ui.components.miuixPageContentPadding
+import com.aee.mokacam.ui.components.miuixPageHorizontalInsets
 
 @Composable
 fun MoreScreen(
+    bottomPadding: Dp,
     onOpenAppSettings: () -> Unit,
     onOpenDiagnostics: () -> Unit,
     onOpenDownloads: () -> Unit,
@@ -58,16 +63,18 @@ fun MoreScreen(
     val container = LocalAppContainer.current
     val activeDownloads by container.downloads.activeCount.collectAsStateWithLifecycle()
     val scrollBehavior = MiuixScrollBehavior()
+    val pageBackdrop = rememberGlassBackdrop()
     val version = stringResource(R.string.more_version, BuildConfig.VERSION_NAME)
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MiuixTheme.colorScheme.surface,
-        contentWindowInsets = WindowInsets(0),
+        contentWindowInsets = miuixPageHorizontalInsets(),
         topBar = {
             AdaptiveTopAppBar(
                 title = stringResource(R.string.more_title),
                 subtitle = version,
+                backdrop = pageBackdrop,
                 scrollBehavior = scrollBehavior,
             )
         },
@@ -75,12 +82,10 @@ fun MoreScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .miuixPageScroll(scrollBehavior),
+                .miuixPageScroll(scrollBehavior)
+                .glassContentBackdrop(pageBackdrop),
             overscrollEffect = null,
-            contentPadding = PaddingValues(
-                top = innerPadding.calculateTopPadding(),
-                bottom = 16.dp,
-            ),
+            contentPadding = miuixPageContentPadding(innerPadding, shellBottomPadding = bottomPadding),
         ) {
             item {
                 MoreBrandCard()

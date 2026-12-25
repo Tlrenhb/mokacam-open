@@ -30,7 +30,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.aee.mokacam.R
 import com.aee.mokacam.ui.components.AdaptiveTopAppBar
+import com.aee.mokacam.ui.components.glassContentBackdrop
 import com.aee.mokacam.ui.components.miuixPageScroll
+import com.aee.mokacam.ui.components.rememberGlassBackdrop
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
@@ -47,6 +49,7 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
+import com.aee.mokacam.ui.components.miuixPageContentPadding
 
 private data class Faq(val question: Int, val answer: Int)
 
@@ -66,6 +69,7 @@ fun SupportScreen(onBack: () -> Unit) {
     val dialFailed = stringResource(R.string.support_dial_failed)
     val backLabel = stringResource(R.string.common_back)
     val scrollBehavior = MiuixScrollBehavior()
+    val pageBackdrop = rememberGlassBackdrop()
 
     fun dial(number: String) {
         try {
@@ -79,6 +83,7 @@ fun SupportScreen(onBack: () -> Unit) {
         topBar = {
             AdaptiveTopAppBar(
                 title = stringResource(R.string.support_title),
+                backdrop = pageBackdrop,
                 onBack = onBack,
                 backContentDescription = backLabel,
                 scrollBehavior = scrollBehavior,
@@ -89,10 +94,10 @@ fun SupportScreen(onBack: () -> Unit) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .miuixPageScroll(scrollBehavior),
+                .miuixPageScroll(scrollBehavior)
+                .glassContentBackdrop(pageBackdrop),
             overscrollEffect = null,
-            contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
+            contentPadding = miuixPageContentPadding(padding, topExtra = 8.dp),
         ) {
             item { SmallTitle(text = stringResource(R.string.support_faq_title)) }
             items(faqs) { faq ->

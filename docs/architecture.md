@@ -14,7 +14,7 @@ MainActivity
                      Support、Legal、About
 ```
 
-Miuix 负责页面壳、主题、偏好项、下拉/对话框/底部弹层、导航与图标；业务数据通过 `AppContainer` 注入的仓库提供。
+Miuix 负责页面壳、主题、偏好项、下拉/对话框/底部弹层、导航与图标；顶部栏、底部导航、相册页签与确认对话框使用 Miuix Glass 组件。业务数据通过 `AppContainer` 注入的仓库提供。
 
 ## AppContainer
 
@@ -59,11 +59,21 @@ Miuix 负责页面壳、主题、偏好项、下拉/对话框/底部弹层、导
 
 - 根导航使用 Miuix `NavDisplay` + 序列化路由 `Route`；三 Tab 内容使用一个 `HorizontalPager`，并固定 `overscrollEffect = null`；
 - Shell 的 Tab 选择与相册分段状态提升到 `MokacamApp` 的 `ShellSelectionCoordinator`，底部导航和 Pager 共用同一份选择状态；三个同级页面采用直接切换，用户横滑仍保留原生 Pager 手势，以便 Live 页的“相册”按钮回到相机相册；
-- 页面统一使用 `Scaffold(containerColor = Transparent)`、全窗口 `surface` 背景和底部悬浮导航；各页面的滚动内容通过 `miuixPageScroll` 挂载 Miuix `ScrollBehavior`、弹性 overscroll 和列表端触感；
-- 可滚动列表/设置/详情页使用自适应大标题 `TopAppBar`，宽屏由 `LocalWindowInfo` 的容器尺寸固定为紧凑标题；相册页签放在顶栏 bottomContent，并使用 12dp 水平/底部留白；
+- 外壳使用 `Scaffold(containerColor = Transparent)`、全窗口 `surface` 背景和 `GlassNavigationBar`；各页面的滚动内容通过 `miuixPageScroll` 挂载 Miuix `ScrollBehavior`、弹性 overscroll 和列表端触感；
+- 可滚动列表/设置/详情页使用自适应大标题 `GlassTopAppBar`，宽屏由 `LocalWindowInfo` 的容器尺寸固定为紧凑标题；相册页签放在顶栏 bottomContent，并使用 12dp 水平/底部留白；
 - 覆盖的 Nav 条目保持组合但生命周期降级，Live 页使用 `LifecycleResumeEffect` 只在真正可见时设置横屏、隐藏系统栏和锁屏常亮；
 - Live/Viewer 使用系统栏图标颜色或沉浸模式；离开时恢复；
-- 所有关键详情页使用 `Scaffold` 提供的弹层宿主，`OverlayDialog`/`OverlayBottomSheet` 均位于对应 Scaffold 内容内。
+- 所有关键详情页使用 `Scaffold` 提供的弹层宿主；确认类对话框使用 `GlassDialog`，Viewer 的删除确认和 Live 的拍照模式底部弹层因深色媒体界面保留普通深色样式。
+
+## Glass 界面
+
+- 依赖 `miuix-glass-android:0.9.5-rc06`，固定使用 `v0.9.5-rc06` 的 Glass API；`miuix-blur` 的清单 minSdk 33 通过 `<uses-sdk tools:overrideLibrary="top.yukonga.miuix.kmp.blur" />` 兼容，应用 minSdk 仍为 29。
+- 采样分两层：
+  - Shell 层：`AppShell` 用 `rememberGlassBackdrop()` 创建 `shellBackdrop`，`glassContentBackdrop` 记录整个 Pager（页面内容和顶栏），`GlassNavigationBar` 位于 `Scaffold.bottomBar` 并在记录层外采样；页面滚动内容通过 `bottomPadding` 在内容区留出导航栏高度。
+  - 页面层：每个页面创建 `pageBackdrop`，内容容器通过 `glassContentBackdrop` 记录 `surface` 背景和滚动内容，`GlassTopAppBar` 位于 `Scaffold.topBar`、相册 `GlassTabRow` 位于顶栏 bottomContent，均在记录层外采样。确认对话框位于记录的页面内容之外，并复用同一个 `pageBackdrop`。
+- Glass 组件在 `isRuntimeShaderSupported()` 为真（Android 13 / API 33 以上）时启用 RuntimeShader 模糊、进度带和描边；旧版本仍使用 Glass 组件自身的渐变/表面回退，不改变路由、能力或安全权限。
+- `CameraSettings`、`WifiSettings`、`Firmware`、`Library` 的确认流程改用 `GlassDialog` + `GlassDialogButton`；顶栏图标使用 `GlassIconButton`，需要禁用语义的按钮使用普通 `IconButton`（`GlassIconButton` 没有 `enabled` 参数）。
+- Live 的相机取景和 Viewer 的图片/视频是全屏媒体界面，继续使用现有深色媒体控件和 `MediaOverlayColors`；玻璃栏不适合采样实时视频或可缩放媒体画面。
 
 ## 资源与测试
 

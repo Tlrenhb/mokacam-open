@@ -2,6 +2,7 @@ package com.aee.mokacam.ui.downloads
 
 import android.text.format.Formatter
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -29,7 +30,9 @@ import com.aee.mokacam.data.media.ViewerItem
 import com.aee.mokacam.ui.LocalAppContainer
 import com.aee.mokacam.ui.components.AdaptiveTopAppBar
 import com.aee.mokacam.ui.components.StateMessage
+import com.aee.mokacam.ui.components.glassContentBackdrop
 import com.aee.mokacam.ui.components.miuixPageScroll
+import com.aee.mokacam.ui.components.rememberGlassBackdrop
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
@@ -40,6 +43,7 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Download
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.aee.mokacam.ui.components.miuixPageContentPadding
 
 @Composable
 fun DownloadsScreen(
@@ -51,6 +55,7 @@ fun DownloadsScreen(
     val tasks by container.downloads.tasks.collectAsStateWithLifecycle()
     val backLabel = stringResource(R.string.common_back)
     val scrollBehavior = MiuixScrollBehavior()
+    val pageBackdrop = rememberGlassBackdrop()
 
     fun openInViewer(task: DownloadTask) {
         val completed = tasks.filter { it.status == DownloadStatus.Completed && it.localUri != null }
@@ -77,6 +82,7 @@ fun DownloadsScreen(
         topBar = {
             AdaptiveTopAppBar(
                 title = stringResource(R.string.downloads_title),
+                backdrop = pageBackdrop,
                 onBack = onBack,
                 backContentDescription = backLabel,
                 scrollBehavior = scrollBehavior,
@@ -91,31 +97,36 @@ fun DownloadsScreen(
             )
         },
     ) { padding ->
-        if (tasks.isEmpty()) {
-            StateMessage(
-                title = stringResource(R.string.downloads_empty_title),
-                message = stringResource(R.string.downloads_empty_message),
-                symbol = MiuixIcons.Symbol.Download,
-                modifier = Modifier.padding(padding),
-            )
-        } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .miuixPageScroll(scrollBehavior),
-                overscrollEffect = null,
-                contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
-            ) {
-                items(tasks, key = { it.id }) { task ->
-                    DownloadTaskCard(
-                        task = task,
-                        context = context,
-                        onOpen = { openInViewer(task) },
-                        onCancel = { container.downloads.cancel(task.id) },
-                        onRetry = { container.downloads.retry(task.id) },
-                        onRemove = { container.downloads.remove(task.id) },
-                    )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .glassContentBackdrop(pageBackdrop),
+        ) {
+            if (tasks.isEmpty()) {
+                StateMessage(
+                    title = stringResource(R.string.downloads_empty_title),
+                    message = stringResource(R.string.downloads_empty_message),
+                    symbol = MiuixIcons.Symbol.Download,
+                    modifier = Modifier.padding(padding),
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .miuixPageScroll(scrollBehavior),
+                    overscrollEffect = null,
+                    contentPadding = miuixPageContentPadding(padding, topExtra = 8.dp),
+                ) {
+                    items(tasks, key = { it.id }) { task ->
+                        DownloadTaskCard(
+                            task = task,
+                            context = context,
+                            onOpen = { openInViewer(task) },
+                            onCancel = { container.downloads.cancel(task.id) },
+                            onRetry = { container.downloads.retry(task.id) },
+                            onRemove = { container.downloads.remove(task.id) },
+                        )
+                    }
                 }
             }
         }

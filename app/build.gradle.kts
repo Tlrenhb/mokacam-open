@@ -26,8 +26,8 @@ android {
         applicationId = "com.aee.mokacam"
         minSdk = 29
         targetSdk = 37
-        versionCode = 13
-        versionName = "3.0.2"
+        versionCode = 14
+        versionName = "3.1.0"
     }
 
     signingConfigs {
@@ -89,6 +89,7 @@ dependencies {
     implementation(libs.miuix.ui)
     implementation(libs.miuix.preference)
     implementation(libs.miuix.nav)
+    implementation(libs.miuix.glass)
     implementation(libs.miuix.symbols)
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.exoplayer.rtsp)
