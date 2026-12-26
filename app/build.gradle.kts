@@ -26,8 +26,8 @@ android {
         applicationId = "com.aee.mokacam"
         minSdk = 29
         targetSdk = 37
-        versionCode = 14
-        versionName = "3.1.0"
+        versionCode = 15
+        versionName = "3.1.1"
     }
 
     signingConfigs {

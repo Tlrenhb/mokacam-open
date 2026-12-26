@@ -57,7 +57,7 @@ Miuix 负责页面壳、主题、偏好项、下拉/对话框/底部弹层、导
 
 ## 导航与生命周期
 
-- 根导航使用 Miuix `NavDisplay` + 序列化路由 `Route`；三 Tab 内容使用一个 `HorizontalPager`，并固定 `overscrollEffect = null`；
+- 根导航使用 Miuix `NavDisplay` + 序列化路由 `Route`；页面过渡通过 `NavDisplayEffects(cornerClipRadius = rememberNavSystemCornerRadius())` 使用设备屏幕圆角裁切（多窗口时归零）；三 Tab 内容使用一个 `HorizontalPager`，并固定 `overscrollEffect = null`；
 - Shell 的 Tab 选择与相册分段状态提升到 `MokacamApp` 的 `ShellSelectionCoordinator`，底部导航和 Pager 共用同一份选择状态；三个同级页面采用直接切换，用户横滑仍保留原生 Pager 手势，以便 Live 页的“相册”按钮回到相机相册；
 - 外壳使用 `Scaffold(containerColor = Transparent)`、全窗口 `surface` 背景和 `GlassNavigationBar`；各页面的滚动内容通过 `miuixPageScroll` 挂载 Miuix `ScrollBehavior`、弹性 overscroll 和列表端触感；
 - 可滚动列表/设置/详情页使用自适应大标题 `GlassTopAppBar`，宽屏由 `LocalWindowInfo` 的容器尺寸固定为紧凑标题；相册页签放在顶栏 bottomContent，并使用 12dp 水平/底部留白；

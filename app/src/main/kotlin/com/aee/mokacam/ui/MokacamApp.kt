@@ -1,6 +1,7 @@
 package com.aee.mokacam.ui
 
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -13,6 +14,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.fillMaxSize
 import com.aee.mokacam.ui.about.AboutScreen
 import com.aee.mokacam.ui.appsettings.AppSettingsScreen
@@ -33,7 +35,10 @@ import com.aee.mokacam.ui.viewer.ViewerScreen
 import com.aee.mokacam.ui.window.LocalIsWideScreen
 import com.aee.mokacam.ui.window.rememberIsWideScreen
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
+import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
+import top.yukonga.miuix.kmp.nav.core.rememberNavSystemCornerRadius
 import top.yukonga.miuix.kmp.nav.core.rememberNavBackStack
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlinx.coroutines.flow.collect
 
 @Composable
@@ -56,6 +61,9 @@ fun MokacamApp() {
     var permissionRequested by rememberSaveable { mutableStateOf(false) }
     val localNetworkPermission = rememberLocalNetworkPermissionAccess()
     val isWideScreen = rememberIsWideScreen()
+    val activity = LocalActivity.current
+    val systemCornerRadius = rememberNavSystemCornerRadius()
+    val navCornerRadius = if (activity?.isInMultiWindowMode == true) 0.dp else systemCornerRadius
     val backStack = rememberNavBackStack<Route>(Route.Shell)
 
     LaunchedEffect(pagerState, shellSelection) {
@@ -88,6 +96,12 @@ fun MokacamApp() {
         NavDisplay(
             backStack = backStack,
             modifier = Modifier.fillMaxSize(),
+            // Miuix's effects default to a 0.dp radius; the device corner radius opts the
+            // transitioning top route into the system-shaped leading corner clip.
+            effects = NavDisplayEffects(
+                cornerClipRadius = navCornerRadius,
+                backdropColor = MiuixTheme.colorScheme.surface,
+            ),
         ) {
         entry<Route.Shell> {
             AppShell(

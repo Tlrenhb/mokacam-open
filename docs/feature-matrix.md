@@ -1,6 +1,6 @@
 # 功能覆盖与验证范围
 
-对照对象：原始 **AEE Mokacam 1.08**（versionCode 8、targetSdk 21、32 位时代实现）与当前 **Mokacam Open 3.1.0**（versionCode 14、minSdk 29、targetSdk 37）。
+对照对象：原始 **AEE Mokacam 1.08**（versionCode 8、targetSdk 21、32 位时代实现）与当前 **Mokacam Open 3.1.1**（versionCode 15、minSdk 29、targetSdk 37）。
 
 “验证”列只写实际执行过的检查：
 
@@ -9,7 +9,7 @@
 - **实机**：当前环境没有 Mokacam 相机，标为“待实机”；
 - **用户实机反馈**：用户在 Android 实机上确认，允许本地网络权限后连接相机成功。
 
-| 能力 | 原始 1.08 | 3.1.0 实现 | 验证 |
+| 能力 | 原始 1.08 | 3.1.1 实现 | 验证 |
 | --- | --- | --- | --- |
 | 相机连接 | TCP 7878，`msg 257` 握手，初始 token -1000，`rval -4` 重试；无现代 Android 网络绑定 | 相同协议；先检查/申请 Android 17 `ACCESS_LOCAL_NETWORK`；扫描 `192.168.42.x` Wi-Fi 网络，SocketFactory + 进程绑定；连接失败分类与提示 | 单测（FakeCameraServer 握手、-4 重试、超时、无相机子网、无本地网络权限）+ 构建；用户实机确认连接（授权后） |
 | 连接超时 | 5 秒 | 5 秒 TCP 连接超时；token 握手单独超时和重试 | 单测；实机待验证 |
@@ -35,9 +35,9 @@
 | 法律声明 | 原始中英文资产 | 资产原样加载，按系统语言选择 | 构建 |
 | 关于 | 版本/应用信息 | 版本、GitHub/Release/许可链接、开源组件 | 构建 |
 | 主题/语言 | 旧 AppCompat 风格 | Miuix 0.9.5-rc06，系统浅色/深色，英文/简体中文 | 构建/Lint |
-| Glass 界面 | 无对应 | Miuix Glass 家族：GlassTopAppBar / GlassNavigationBar / GlassTabRow / GlassDialog / GlassIconButton；shell 与 page 两级 LayerBackdrop 采样页面内容；API 33+ 使用 RuntimeShader 模糊，API 29–32 使用不透明回退 | 构建/Lint；实机渲染与模糊待验证 |
+| Glass 界面 | 无对应 | Miuix Glass 家族：GlassTopAppBar / GlassNavigationBar / GlassTabRow / GlassDialog / GlassIconButton；shell 与 page 两级 LayerBackdrop 采样页面内容；API 33+ 使用 RuntimeShader 模糊，API 29–32 使用不透明回退；NavDisplay 过渡按系统圆角裁切 | 构建/Lint；实机渲染与模糊待验证 |
 | 64 位运行 | 原 APK 为旧 32 位时代工程 | 新工程无旧 native 依赖；APK 包含 64/32 位依赖库（见 `aapt2` 输出） | 构建产物检查 |
-| 覆盖安装 | 发布证书 SHA-256 `8fce...` | 同一包名、同一签名证书、versionCode 14（高于旧发布） | 本地签名验证通过 |
+| 覆盖安装 | 发布证书 SHA-256 `8fce...` | 同一包名、同一签名证书、versionCode 15（高于旧发布） | 本地签名验证通过 |
 
 ## 明确限制
 
@@ -48,4 +48,4 @@
 
 ## 与旧 2.0.x 的关系
 
-旧的 2.0.x 源码、历史页面与发布包已移除；3.0.0 重新设计数据层、UI 导航、网络绑定、下载和查看器。3.0.1 补上 Android 17 本地网络权限；3.0.2 继续按 Miuix 文档收敛顶栏、页签、卡片分组、媒体控制与滚动/窗口适配；3.1.0 按 Glass 组件文档接入 GlassTopAppBar、GlassNavigationBar、GlassTabRow、GlassDialog 与页面内容采样。协议常量、ID 和原始资源均来自 1.08 APK 反编译结果。
+旧的 2.0.x 源码、历史页面与发布包已移除；3.0.0 重新设计数据层、UI 导航、网络绑定、下载和查看器。3.0.1 补上 Android 17 本地网络权限；3.0.2 继续按 Miuix 文档收敛顶栏、页签、卡片分组、媒体控制与滚动/窗口适配；3.1.0 按 Glass 组件文档接入 GlassTopAppBar、GlassNavigationBar、GlassTabRow、GlassDialog 与页面内容采样；3.1.1 修复页面切换动画缺少系统圆角裁切的问题。协议常量、ID 和原始资源均来自 1.08 APK 反编译结果。

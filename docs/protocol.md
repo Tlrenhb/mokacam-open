@@ -1,6 +1,6 @@
 # AEE Mokacam 1.08 协议与实现说明
 
-本文记录 Mokacam Open 3.1.0 使用的相机协议。内容来自原始 APK（`versionName 1.08`、`versionCode 8`、targetSdk 21）的反编译结果和原始资源文件，不来自第三方重写实现。3.0.0 是首次重写版本；3.0.1 补上 Android 17 本地网络权限，3.0.2 继续做 Miuix 界面与适配修正，3.1.0 接入 Miuix Glass 界面，协议行为沿用至今。
+本文记录 Mokacam Open 3.1.1 使用的相机协议。内容来自原始 APK（`versionName 1.08`、`versionCode 8`、targetSdk 21）的反编译结果和原始资源文件，不来自第三方重写实现。3.0.0 是首次重写版本；3.0.1 补上 Android 17 本地网络权限，3.0.2 继续做 Miuix 界面与适配修正，3.1.0 接入 Miuix Glass 界面，3.1.1 修复页面切换的圆角裁切，协议行为沿用至今。
 
 原始 APK 文件名：`AEE Mokacam_1.08.apk`
 

@@ -2,7 +2,7 @@
 
 [![Android CI](https://github.com/Tlrenhb/mokacam-open/actions/workflows/android.yml/badge.svg)](https://github.com/Tlrenhb/mokacam-open/actions/workflows/android.yml)
 
-Mokacam Open 是 AEE Mokacam 运动相机的第三方 Android 配套应用，使用 **Kotlin + Jetpack Compose + Miuix 0.9.5-rc06** 重写。当前版本为 **3.1.0**（versionCode 14）。
+Mokacam Open 是 AEE Mokacam 运动相机的第三方 Android 配套应用，使用 **Kotlin + Jetpack Compose + Miuix 0.9.5-rc06** 重写。当前版本为 **3.1.1**（versionCode 15）。
 
 本项目没有沿用旧的 2.0.x 代码，界面、状态管理、相机协议、网络绑定、下载服务和查看器都重新实现。协议依据原始 **AEE Mokacam 1.08 APK** 的反编译结果整理（见 [docs/protocol.md](docs/protocol.md)），不依赖第三方重写仓库。
 
@@ -26,7 +26,7 @@ Mokacam Open 是 AEE Mokacam 运动相机的第三方 Android 配套应用，使
 - **查看器**：本地/远程媒体统一队列；图片支持双击缩放、双指缩放和拖动；视频使用 Media3 播放；支持分享、下载、删除。
 - **Wi-Fi 与固件**：一次只提交 SSID 或密码中的一个，验证后等待相机重启并断开；固件升级支持文件选择、MD5 校验字段、TCP 8787 原始上传、等待相机重启；关键操作期间阻止误触返回。
 - **其他**：帮助与支持（原始 FAQ 与 AEE 联系电话）、法律声明（原始中英文资产）、关于、应用设置和缓存清理。
-- **界面**：按 Miuix 0.9.5-rc06 文档采用 Glass 风格：`GlassTopAppBar`、`GlassNavigationBar`、`GlassTabRow`、`GlassDialog`、`GlassIconButton`，统一选择协调器与自适应大标题顶栏，页签位于顶栏 bottomContent，页面内容以 `LayerBackdrop` 记录后由玻璃栏采样。Android 13（API 33）以上使用真实模糊与高光；Android 10–12 保留同一套 Glass 布局并使用不透明回退（minSdk 仍为 29）。中英双语（跟随系统），浅色/深色主题。
+- **界面**：按 Miuix 0.9.5-rc06 文档采用 Glass 风格：`GlassTopAppBar`、`GlassNavigationBar`、`GlassTabRow`、`GlassDialog`、`GlassIconButton`，统一选择协调器与自适应大标题顶栏，页签位于顶栏 bottomContent，页面内容以 `LayerBackdrop` 记录后由玻璃栏采样；页面切换过渡使用 `NavDisplayEffects` 跟随设备屏幕圆角裁切（分屏/多窗口时不强制圆角）。Android 13（API 33）以上使用真实模糊与高光；Android 10–12 保留同一套 Glass 布局并使用不透明回退（minSdk 仍为 29）。中英双语（跟随系统），浅色/深色主题。
 
 更细的原始功能覆盖与验证范围见 [docs/feature-matrix.md](docs/feature-matrix.md)。
 
